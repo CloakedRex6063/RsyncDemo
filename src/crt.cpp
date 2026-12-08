@@ -1,4 +1,6 @@
+// Credits:
 // https://conspiracy.hu/articles/11-creating-a-tiny-windows-executable/
+// https://github.com/ConspiracyHu/apEx-public/blob/main/apEx/LibCTiny/libcminimal.cpp
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
@@ -17,20 +19,43 @@ _PVFV __xc_z[] = { 0 };
 #pragma data_seg()
 #pragma comment(linker, "/merge:.CRT=.rdata")
 
-// TODO: implement sin, cos + all that stuff from https://github.com/ConspiracyHu/apEx-public/blob/main/apEx/LibCTiny/libcminimal.cpp
+__declspec(noinline) void* __cdecl operator new(unsigned int s)
+{
+	return HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, s);
+}
+__declspec(noinline) void* __cdecl operator new[](unsigned int s)
+{
+	return HeapAlloc(GetProcessHeap(), HEAP_ZERO_MEMORY, s);
+}
+
+__declspec(noinline) void __cdecl operator delete(void* p)
+{
+	HeapFree(GetProcessHeap(), 0, p);
+}
+
+__declspec(noinline) void __cdecl operator delete(void* p, unsigned int)
+{
+	HeapFree(GetProcessHeap(), 0, p);
+}
+
+__declspec(noinline) void __cdecl operator delete[](void* p)
+{
+	HeapFree(GetProcessHeap(), 0, p);
+}
+
 extern "C"
 {
-  __forceinline void _initterm(_PVFV* pfbegin, _PVFV* pfend)
-  {
-    while (pfbegin < pfend)
-    {
-      if (*pfbegin != 0)
-        (**pfbegin)();
-      ++pfbegin;
-    }
-  }
+	__forceinline void _initterm(_PVFV* pfbegin, _PVFV* pfend)
+	{
+		while (pfbegin < pfend)
+		{
+			if (*pfbegin != 0)
+				(**pfbegin)();
+			++pfbegin;
+		}
+	}
 
-  int _fltused = 0;
+	int _fltused = 0;
 
 	long holdrand = 1L;
 	void __cdecl srand(unsigned int seed) {
@@ -41,10 +66,10 @@ extern "C"
 		return(((holdrand = holdrand * 214013L + 2531011L) >> 16) & 0x7fff);
 	}
 
-  void WinMainCRTStartup()
-  {
-    _initterm( __xc_a, __xc_z );
-    WinMain( GetModuleHandle( 0 ), 0, 0, 0 );
-    ExitProcess( 0 );
-  }
+	void WinMainCRTStartup()
+	{
+		_initterm(__xc_a, __xc_z);
+		WinMain(GetModuleHandle(0), 0, 0, 0);
+		ExitProcess(0);
+	}
 }

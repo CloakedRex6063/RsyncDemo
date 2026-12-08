@@ -3,11 +3,21 @@
   "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
   "configurePresets": [
     {
-      "name": "minsizerel",
-      "displayName": "MinSizeRel",
+      "name": "vs2022",
+      "displayName": "minsizerel-vs22",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "Win32",
+      "binaryDir": "${sourceDir}/build/vs2022"
+    },
+    {
+      "name": "ninja",
+      "displayName": "minsizerel-ninja",
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build",
-      "architecture": { "value": "x86", "strategy": "external" },
+      "binaryDir": "${sourceDir}/build/ninja",
+      "architecture": {
+        "value": "x86",
+        "strategy": "external"
+      },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "MinSizeRel",
         "CMAKE_CXX_COMPILER": "cl"
@@ -15,6 +25,7 @@
     }
   ],
   "buildPresets": [
-    { "name": "minsizerel", "configurePreset": "minsizerel" }
+    { "name": "vs2022", "configurePreset": "vs2022", "configuration": "MinSizeRel" },
+    { "name": "ninja", "configurePreset": "ninja" }
   ]
 }

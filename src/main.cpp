@@ -1,3 +1,5 @@
+#define WIN32_LEAN_AND_MEAN
+#include "windows.h"
 #include "d3d11.h"
 
 ID3D11Device* device = NULL;
@@ -20,7 +22,7 @@ static DXGI_SWAP_CHAIN_DESC swapchain_desc =
     .SwapEffect   = DXGI_SWAP_EFFECT_DISCARD,
 };
 
-int main()
+int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nShowCmd)
 {
     swapchain_desc.OutputWindow = CreateWindowExA(0,(LPCSTR)0xC018, 0, WS_POPUP | WS_VISIBLE | WS_MAXIMIZE, 0, 0, 0, 0, 0, 0, 0, 0);
     D3D11CreateDeviceAndSwapChain( NULL, D3D_DRIVER_TYPE_HARDWARE, NULL, 0, 0,0, D3D11_SDK_VERSION, (DXGI_SWAP_CHAIN_DESC*)&swapchain_desc, &swapchain, &device, NULL, &context);

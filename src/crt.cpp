@@ -1,0 +1,50 @@
+// https://conspiracy.hu/articles/11-creating-a-tiny-windows-executable/
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+
+#pragma warning( disable : 4725 )
+
+extern "C" typedef void(__cdecl* _PVFV)();
+
+#pragma section(".CRT$XCA", read, write)
+#pragma data_seg(".CRT$XCA")        // start of ctor section
+_PVFV __xc_a[] = { 0 };
+
+#pragma section(".CRT$XCZ", read, write)
+#pragma data_seg(".CRT$XCZ")        // end of ctor section
+_PVFV __xc_z[] = { 0 };
+
+#pragma data_seg()
+#pragma comment(linker, "/merge:.CRT=.rdata")
+
+// TODO: implement sin, cos + all that stuff from https://github.com/ConspiracyHu/apEx-public/blob/main/apEx/LibCTiny/libcminimal.cpp
+extern "C"
+{
+  __forceinline void _initterm(_PVFV* pfbegin, _PVFV* pfend)
+  {
+    while (pfbegin < pfend)
+    {
+      if (*pfbegin != 0)
+        (**pfbegin)();
+      ++pfbegin;
+    }
+  }
+
+  int _fltused = 0;
+
+	long holdrand = 1L;
+	void __cdecl srand(unsigned int seed) {
+		holdrand = seed;
+	}
+
+	int __cdecl rand() {
+		return(((holdrand = holdrand * 214013L + 2531011L) >> 16) & 0x7fff);
+	}
+
+  void WinMainCRTStartup()
+  {
+    _initterm( __xc_a, __xc_z );
+    WinMain( GetModuleHandle( 0 ), 0, 0, 0 );
+    ExitProcess( 0 );
+  }
+}

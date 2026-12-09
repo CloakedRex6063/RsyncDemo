@@ -12,8 +12,9 @@ file(GLOB_RECURSE SMOL_SHADERS CONFIGURE_DEPENDS
     ${CMAKE_SOURCE_DIR}/shaders/*.hlsl
 )
 
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set_source_files_properties(${SMOL_SHADERS} PROPERTIES VS_TOOL_OVERRIDE "None")
 
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
 add_custom_target(smol_shaders
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/minify_shaders.py
     SOURCES ${SMOL_SHADERS}

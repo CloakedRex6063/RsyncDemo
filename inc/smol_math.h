@@ -199,6 +199,7 @@ S_INL float4 operator*(const float4& b, const matrix& a) {
 		a.cell[12] * b.x + a.cell[13] * b.y + a.cell[14] * b.z + a.cell[15] * b.w);
 }
 
+S_INL float fabs(float f) { return f < 0 ? -f : f; }
 S_INL float minf( const float a, const float b ) { return a < b ? a : b; }
 S_INL float maxf( const float a, const float b ) { return a > b ? a : b; }
 S_INL float rsqrtf(const float x);

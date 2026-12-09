@@ -33,3 +33,4 @@ __forceinline void* Arena_Alloc(Arena* arena, unsigned int size);
 __forceinline void Arena_Reset(Arena* arena); // basically Arena_ResetToMarker(arena, 0) but if you really wanna nuke the entire arena sure
 __forceinline unsigned int Arena_GetMarker(Arena* arena);
 __forceinline void Arena_ResetToMarker(Arena* arena, unsigned int marker);
+__forceinline unsigned int Arena_GetGlobalUsageCounter();

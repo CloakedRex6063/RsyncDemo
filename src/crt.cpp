@@ -1,8 +1,30 @@
 // Credits:
 // https://conspiracy.hu/articles/11-creating-a-tiny-windows-executable/
 // https://github.com/ConspiracyHu/apEx-public/blob/main/apEx/LibCTiny/libcminimal.cpp
+
+#define NOGDICAPMASKS
+#define NOSYSMETRICS
+#define NOMENUS
+#define NOATOM
+#define NOCLIPBOARD
+#define NOMB
+#define NOMEMMGR
+#define NOMETAFILE
+#define NOMINMAX
+#define NOOPENFILE
+#define NOSCROLL
+#define NOSERVICE
+#define NOSOUND
+#define NOTEXTMETRIC
+#define NOWH
+#define NOCOMM
+#define NOKANJI
+#define NOHELP
+#define NOPROFILER
+#define NODEFERWINDOWPOS
+#define NOMCX
 #define WIN32_LEAN_AND_MEAN
-#include <windows.h>
+#include "windows.h"
 
 #pragma warning( disable : 4725 )
 

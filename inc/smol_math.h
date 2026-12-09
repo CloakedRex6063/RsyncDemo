@@ -26,22 +26,22 @@ struct int2 {
 };
 
 struct float2 { 
-	float2( const float a, const float b ) : x( a ), y( b ) {}
-	float2( const float a ) : x( a ), y( a ) {}
-	float2( const int2 a ) : x( (float)a.x ), y( (float)a.y ) {}
+	constexpr float2( const float a, const float b ) : x( a ), y( b ) {}
+	constexpr float2( const float a ) : x( a ), y( a ) {}
+	constexpr float2( const int2 a ) : x( (float)a.x ), y( (float)a.y ) {}
 	float x, y; 
 };
 
 struct float4 { 
-	float4( const float a, const float b, const float c, const float d ) : x( a ), y( b ), z( c ), w( d ) {}
-	float4( const float a ) : x( a ), y( a ), z( a ), w( a ) {}
+	constexpr float4( const float a, const float b, const float c, const float d ) : x( a ), y( b ), z( c ), w( d ) {}
+	constexpr float4( const float a ) : x( a ), y( a ), z( a ), w( a ) {}
 	float x, y, z, w; 
 };
 
 struct float3 { 
-	float3( const float a, const float b, const float c ) : x{ a }, y{ b }, z{ c } {}
-	float3( const float a ) : x{ a }, y{ a }, z{ a } {}
-	float3( const float4 a ) : x{ a.x }, y{ a.y }, z{ a.z } {}
+	constexpr float3( const float a, const float b, const float c ) : x{ a }, y{ b }, z{ c } {}
+	constexpr float3( const float a ) : x{ a }, y{ a }, z{ a } {}
+	constexpr float3( const float4 a ) : x{ a.x }, y{ a.y }, z{ a.z } {}
 	float2 xy() { return float2( x, y ); }
 	float2 yz() { return float2( y, z ); }
 	float x, y, z; 

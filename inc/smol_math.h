@@ -47,30 +47,168 @@ struct float3 {
 	float x, y, z; 
 };
 
-struct matrix { 
-	__declspec(align(64)) float cell[16] = { 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1 };
-	
-	float& operator[](const int idx) { return cell[idx]; }
-	const float& operator[](const int idx) const { return cell[idx]; }
-	float operator()(const int i, const int j) const { return cell[i*4+j]; }
-	float& operator()(const int i, const int j) { return cell[i*4+j]; }
-	
-	matrix& operator+=(const matrix& a) {
-		for(int i = 0; i < 16; i++) cell[i] += a.cell[i];
-		return *this;
-	}
+// Matrices
+// https://github.com/ConspiracyHu/apEx-public/blob/main/Bedrock/BaseLib/
 
-	matrix& operator-=(const matrix& a) {
-		for(int i = 0; i < 16; i++) cell[i] -= a.cell[i];
-		return *this;
-	}
+class float2x2
+{
+	union
+	{
+		struct
+		{
+			f32 _11, _12;
+			f32 _21, _22;
+		};
+		f32 m[ 2 ][ 2 ];
+	};
 
-	bool operator==(const matrix& m) {
-		for(int i = 0; i < 16; i++) if(m.cell[i] != cell[i]) return false; return true;
-	}
+public:
 
-	float3 Translation() const { return float3(cell[3], cell[7], cell[11]); }
-	constexpr static matrix Identity() { return matrix{}; }
+	float2x2() = default;
+	float2x2( const f32 *f );
+	float2x2( const float2x2 &mx );
+	float2x2( f32 f11, f32 f12,
+	          f32 f21, f32 f22 );
+
+	f32 &operator() ( u32 Row, u32 Col );
+	f32 operator() ( u32 Row, u32 Col ) const;
+	operator f32*( );
+	operator const f32*( ) const;
+
+	float2x2 &operator*= ( const float2x2 &mat );
+	float2x2 &operator+= ( const float2x2 &mat );
+	float2x2 &operator-= ( const float2x2 &mat );
+	float2x2 &operator*= ( const f32 f );
+	float2x2 &operator/= ( const f32 f );
+	float2x2 operator+ () const;
+	float2x2 operator- () const;
+	float2x2 operator *( const float2x2& mat ) const;
+	float2x2 operator +( const float2x2& mat ) const;
+	float2x2 operator -( const float2x2& mat ) const;
+	float2x2 operator *( const f32 f ) const;
+	float2x2 operator /( const f32 f ) const;
+	friend float2x2 operator *( const f32 f, const float2x2& mat );
+	bool operator ==( const float2x2& mat ) const;
+	bool operator !=( const float2x2& mat ) const;
+
+	void Transpose();
+	float2x2 Transposed() const;
+	float2x2 &SetIdentity();
+	float2 Apply( const float2 &v ) const;
+	void Invert();
+	float2x2 Inverted() const;
+};
+
+class float3x3
+{
+	union
+	{
+		struct
+		{
+			f32 _11, _12, _13;
+			f32 _21, _22, _23;
+			f32 _31, _32, _33;
+		};
+		f32 m[ 3 ][ 3 ];
+	};
+
+public:
+
+	float3x3() = default;
+	float3x3( const f32 *f );
+	float3x3( const float3x3 &mx );
+	float3x3( f32 f11, f32 f12, f32 f13,
+	          f32 f21, f32 f22, f32 f23,
+	          f32 f31, f32 f32_, f32 f33 );
+
+	f32 &operator() ( u32 Row, u32 Col );
+	f32 operator() ( u32 Row, u32 Col ) const;
+	operator f32*( );
+	operator const f32*( ) const;
+	float3x3 &operator*= ( const float3x3 &mat );
+	float3x3 &operator+= ( const float3x3 &mat );
+	float3x3 &operator-= ( const float3x3 &mat );
+	float3x3 &operator*= ( const f32 f );
+	float3x3 &operator/= ( const f32 f );
+	float3x3 operator+ () const;
+	float3x3 operator- () const;
+	float3x3 operator *( const float3x3& mat ) const;
+	float3x3 operator +( const float3x3& mat ) const;
+	float3x3 operator -( const float3x3& mat ) const;
+	float3x3 operator *( const f32 f ) const;
+	float3x3 operator /( const f32 f ) const;
+	friend float3x3 operator *( const f32 f, const float3x3& mat );
+	bool operator ==( const float3x3& mat ) const;
+	bool operator !=( const float3x3& mat ) const;
+	void Transpose();
+	float3x3 Transposed() const;
+	float3x3 &SetIdentity();
+	float3 Apply( const float3 &v ) const;
+};
+
+class float4x4
+{
+	union
+	{
+		struct
+		{
+			f32 _11, _12, _13, _14;
+			f32 _21, _22, _23, _24;
+			f32 _31, _32, _33, _34;
+			f32 _41, _42, _43, _44;
+		};
+		f32 m[ 4 ][ 4 ];
+	};
+
+public:
+
+	float4x4() = default;
+	float4x4( const f32 *f );
+	float4x4( const float4x4 &mx );
+	float4x4( f32 f11, f32 f12, f32 f13, f32 f14,
+	          f32 f21, f32 f22, f32 f23, f32 f24,
+	          f32 f31, f32 f32_, f32 f33, f32 f34,
+	          f32 f41, f32 f42, f32 f43, f32 f44 );
+
+	f32 &operator() ( u32 Row, u32 Col );
+	f32 operator() ( u32 Row, u32 Col ) const;
+	operator f32*( );
+	operator const f32*( ) const;
+	float4 Row( int x ) const;
+	float4 Col( int x ) const;
+	float4x4 &operator*= ( const float4x4 &mat );
+	float4x4 &operator+= ( const float4x4 &mat );
+	float4x4 &operator-= ( const float4x4 &mat );
+	float4x4 &operator*= ( const f32 f );
+	float4x4 &operator/= ( const f32 f );
+	float4x4 operator+ () const;
+	float4x4 operator- () const;
+	float4x4 operator *( const float4x4& mat ) const;
+	float4x4 operator +( const float4x4& mat ) const;
+	float4x4 operator -( const float4x4& mat ) const;
+	float4x4 operator *( const f32 f ) const;
+	float4x4 operator /( const f32 f ) const;
+	friend float4x4 operator *( const f32 f, const float4x4& mat );
+	bool operator ==( const float4x4& mat ) const;
+	bool operator !=( const float4x4& mat ) const;
+	void Transpose();
+	float4x4 Transposed() const;
+	float4x4 &SetIdentity();
+	float4 Apply( const float3 &v ) const;
+	float4 Apply( const float4 &v ) const;
+	f32 Determinant() const;
+	void Invert();
+	float4x4 Inverted() const;
+	void SetLookAtLH( const float3 &Eye, const float3 &Target, const float3 &Up );
+	void SetLookAtRH( const float3 &Eye, const float3 &Target, const float3 &Up );
+	void SetOrthoLH( const f32 w, const f32 h, const f32 zn, const f32 zf );
+	void SetOrthoRH( const f32 w, const f32 h, const f32 zn, const f32 zf );
+	void SetPerspectiveFovLH( const f32 fovy, const f32 aspect, const f32 zn, const f32 zf );
+	void SetPerspectiveFovRH( const f32 fovy, const f32 aspect, const f32 zn, const f32 zf );
+	static float4x4 Translation( const float3 &v );
+	static float4x4 Scaling( const float3 &v );
+	float3 GetTranslation() const;
+	float3 GetScaling() const;
 };
 
 // Int
@@ -141,62 +279,6 @@ S_INL float4 operator*(const float4& a, const float4& b) {
 
 S_INL float4 operator/(const float4& a, const float4& b) {
 	return { a.x / b.x, a.y / b.y, a.z / b.z, a.w / b.w };
-}
-
-// Matrix
-S_INL matrix operator*(const matrix& a, const matrix& b) {
-	matrix r;
-	for (u32 i = 0; i < 16; i += 4)
-		for (u32 j = 0; j < 4; ++j)
-		{
-			r[i + j] =
-				(a.cell[i + 0] * b.cell[j + 0]) +
-				(a.cell[i + 1] * b.cell[j + 4]) +
-				(a.cell[i + 2] * b.cell[j + 8]) +
-				(a.cell[i + 3] * b.cell[j + 12]);
-		}
-	return r;
-}
-
-S_INL matrix operator*(const matrix& a, const float s) {
-	matrix r;
-	for(u32 i = 0; i < 16; i += 4) r.cell[i] = a.cell[i] * s;
-	return r;
-}
-
-S_INL matrix operator*(const float s, const matrix& a) {
-	matrix r;
-	for(u32 i = 0; i < 16; i++) r.cell[i] = a.cell[i] * s;
-	return r;
-}
-
-S_INL matrix operator+(const matrix& a, const matrix& b) {
-	matrix r;
-	for(u32 i = 0; i < 16; i += 4) r.cell[i] = a.cell[i] + b.cell[i];
-	return r;
-}
-
-S_INL bool operator==(const matrix& a, const matrix& b) {
-	for(u32 i = 0; i < 16; i++) if(a.cell[i] != b.cell[i]) return false;
-	return true;
-}
-
-S_INL bool operator!=(const matrix& a, const matrix& b) {
-	return !(a==b);
-}
-
-S_INL float4 operator*(const matrix& a, const float4& b) {
-	return float4(a.cell[0] * b.x + a.cell[1] * b.y + a.cell[2] * b.z + a.cell[3] * b.w,
-		a.cell[4] * b.x + a.cell[5] * b.y + a.cell[6] * b.z + a.cell[7] * b.w,
-		a.cell[8] * b.x + a.cell[9] * b.y + a.cell[10] * b.z + a.cell[11] * b.w,
-		a.cell[12] * b.x + a.cell[13] * b.y + a.cell[14] * b.z + a.cell[15] * b.w);
-}
-
-S_INL float4 operator*(const float4& b, const matrix& a) {
-	return float4(a.cell[0] * b.x + a.cell[1] * b.y + a.cell[2] * b.z + a.cell[3] * b.w,
-		a.cell[4] * b.x + a.cell[5] * b.y + a.cell[6] * b.z + a.cell[7] * b.w,
-		a.cell[8] * b.x + a.cell[9] * b.y + a.cell[10] * b.z + a.cell[11] * b.w,
-		a.cell[12] * b.x + a.cell[13] * b.y + a.cell[14] * b.z + a.cell[15] * b.w);
 }
 
 S_INL float minf( const float a, const float b ) { return a < b ? a : b; }

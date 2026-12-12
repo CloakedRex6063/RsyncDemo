@@ -26,6 +26,7 @@ struct int2 {
 };
 
 struct float2 { 
+	constexpr float2() : x{0.0f}, y{0.0f}{}
 	constexpr float2( const float a, const float b ) : x( a ), y( b ) {}
 	constexpr float2( const float a ) : x( a ), y( a ) {}
 	constexpr float2( const int2 a ) : x( (float)a.x ), y( (float)a.y ) {}
@@ -33,12 +34,14 @@ struct float2 {
 };
 
 struct float4 { 
+	constexpr float4() : x{0.0f}, y{0.0f}, z{0.0f}, w{0.0f} {}
 	constexpr float4( const float a, const float b, const float c, const float d ) : x( a ), y( b ), z( c ), w( d ) {}
 	constexpr float4( const float a ) : x( a ), y( a ), z( a ), w( a ) {}
 	float x, y, z, w; 
 };
 
-struct float3 { 
+struct float3 {
+	constexpr float3() : x{0.0f}, y{0.0f}, z{0.0f} {}
 	constexpr float3( const float a, const float b, const float c ) : x{ a }, y{ b }, z{ c } {}
 	constexpr float3( const float a ) : x{ a }, y{ a }, z{ a } {}
 	constexpr float3( const float4 a ) : x{ a.x }, y{ a.y }, z{ a.z } {}
@@ -241,3 +244,6 @@ inline float3 smoothstep( const float3 a, const float3 b, const float3 x )
 	const float3 y = clamp( (x - a) / (b - a), 0.0f, 1.0f );
 	return (y * y * (float3(3.0f) - (float3(2.0f) * y)));
 }
+
+#define _AsKB(x) ( x * 1024 )
+#define _AsMB(x) ( x * 1024 * 1024 )

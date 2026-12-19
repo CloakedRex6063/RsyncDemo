@@ -31,7 +31,7 @@ target_include_directories(smol PRIVATE ${CMAKE_SOURCE_DIR}/inc)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")
 
 target_compile_options(smol PRIVATE
-    /d2noftol3 /Zc:threadSafeInit- /nologo /std:c++latest /Os /Od /Oi /Gr /Gy /Gw /sdl- /GS- /GR- /Zl /fp:except- /EHs-c-
+    /d2noftol3 /Zc:threadSafeInit- /nologo /std:c++latest /O1 /Gr /Gy /Gw /sdl- /GS- /GR- /Zl /fp:fast /EHs-c-
 )
 
 set(SMOL_CRT "${CMAKE_SOURCE_DIR}/ext/smol_crt.lib")

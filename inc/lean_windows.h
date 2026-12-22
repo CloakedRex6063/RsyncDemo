@@ -1,4 +1,3 @@
-#define NOGDICAPMASKS
 #define NOSYSMETRICS
 #define NOMENUS
 #define NOATOM
@@ -10,7 +9,6 @@
 #define NOOPENFILE
 #define NOSCROLL
 #define NOSERVICE
-#define NOSOUND
 #define NOTEXTMETRIC
 #define NOWH
 #define NOCOMM

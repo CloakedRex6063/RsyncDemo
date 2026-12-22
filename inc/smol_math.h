@@ -13,15 +13,15 @@ using f64 = double;
 
 struct uint2 { 
 	uint2() = default;
-	uint2( const u32 a, const u32 b ) : x( a ), y( b ) {}
-	uint2( const u32 a ) : x( a ), y( a ) {}
+	constexpr uint2( const u32 a, const u32 b ) : x( a ), y( b ) {}
+	constexpr uint2( const u32 a ) : x( a ), y( a ) {}
 	u32 x, y; 
 };
 
 struct int2 { 
 	int2() = default;
-	int2( const int a, const int b ) : x( a ), y( b ) {}
-	int2( const int a ) : x( a ), y( a ) {}
+	constexpr int2( const int a, const int b ) : x( a ), y( b ) {}
+	constexpr int2( const int a ) : x( a ), y( a ) {}
 	int x, y; 
 };
 
@@ -30,6 +30,9 @@ struct float2 {
 	constexpr float2( const float a, const float b ) : x( a ), y( b ) {}
 	constexpr float2( const float a ) : x( a ), y( a ) {}
 	constexpr float2( const int2 a ) : x( (float)a.x ), y( (float)a.y ) {}
+	float2 xx() { return float2(x, x); }
+	float2 yy() { return float2(y, y); }
+
 	float x, y; 
 };
 
@@ -37,6 +40,11 @@ struct float4 {
 	constexpr float4() : x{0.0f}, y{0.0f}, z{0.0f}, w{0.0f} {}
 	constexpr float4( const float a, const float b, const float c, const float d ) : x( a ), y( b ), z( c ), w( d ) {}
 	constexpr float4( const float a ) : x( a ), y( a ), z( a ), w( a ) {}
+	float2 xx() { return float2(x, x); }
+	float2 yy() { return float2(y, y); }
+	float2 xy() { return float2( x, y ); }
+	float2 yz() { return float2( y, z ); }
+
 	float x, y, z, w; 
 };
 
@@ -45,8 +53,11 @@ struct float3 {
 	constexpr float3( const float a, const float b, const float c ) : x{ a }, y{ b }, z{ c } {}
 	constexpr float3( const float a ) : x{ a }, y{ a }, z{ a } {}
 	constexpr float3( const float4 a ) : x{ a.x }, y{ a.y }, z{ a.z } {}
+	float2 xx() { return float2(x, x); }
+	float2 yy() { return float2(y, y); }
 	float2 xy() { return float2( x, y ); }
 	float2 yz() { return float2( y, z ); }
+
 	float x, y, z; 
 };
 

@@ -144,12 +144,6 @@ int Polygonise(const GridCell& gc, float isosurface, Triangle* triangles) {
 	return total;
 }
 
-//float3 GetNormal(const Triangle& t) {
-//	float3 u = t.p[1] - t.p[0];
-//	float3 v = t.p[2] - t.p[0];
-//	return normalize(cross(u,v));
-//}
-
 // https://iquilezles.org/articles/normalsSDF/
 float3 CalcNormal(const float3& p, SDF_Func sdf) {
 	static constexpr float h = 0.0001f;

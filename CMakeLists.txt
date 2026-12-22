@@ -94,7 +94,7 @@ target_link_options(smol PRIVATE
 set(SMOL_CRT "${CMAKE_SOURCE_DIR}/ext/smol_crt.lib")
 set(SQUISHY "${CMAKE_SOURCE_DIR}/ext/squishy-x86.exe")
 
-set(SMOL_LIBS ole32.lib uuid.lib kernel32.lib user32.lib d3d11.lib d3dcompiler.lib)
+set(SMOL_LIBS ole32.lib uuid.lib kernel32.lib user32.lib gdi32.lib d3d11.lib d3dcompiler.lib)
 
 target_link_libraries(smol PRIVATE $<$<NOT:$<CONFIG:Debug>>:${SMOL_CRT}> ${SMOL_LIBS})
 add_custom_command(TARGET smol POST_BUILD COMMAND ${SQUISHY} -i "$<TARGET_FILE:smol>" -o "$<TARGET_FILE_DIR:smol>/$<TARGET_FILE_BASE_NAME:smol>-compressed$<TARGET_FILE_SUFFIX:smol>")

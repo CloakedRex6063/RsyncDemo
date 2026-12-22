@@ -16,7 +16,7 @@ namespace TCC
 	void CreateBuffer(BufferType type, u32 size, const void* data = nullptr) {
 		u32 bind_flags, cpu_access_flags = 0;
 		D3D11_USAGE usage;
-		D3D11_SUBRESOURCE_DATA buffer_data;
+		D3D11_SUBRESOURCE_DATA buffer_data = {};
 
 		switch(type) {
 		case BufferType::Index: {
@@ -90,7 +90,7 @@ namespace TCC
 	}
 
 	template<auto& device, auto& input_layout, auto& shader, auto& src>
-	void CreateVertexShader()
+	void CreateVertexShader(bool quad = false)
 	{
 		ID3DBlob* blob;
 		D3DCompile(src, sizeof(src) - 1, nullptr, nullptr, nullptr, "vs_main", "vs_5_0", 0, 0, &blob, nullptr);
@@ -109,7 +109,21 @@ namespace TCC
 				D3D11_INPUT_PER_VERTEX_DATA, 0
 			}
 		};
-		device->CreateInputLayout(desc, ARRAYSIZE(desc), blob->GetBufferPointer(), blob->GetBufferSize(), &input_layout);
+		static D3D11_INPUT_ELEMENT_DESC quad_desc[] = {
+			{
+				"POS", 0,
+				DXGI_FORMAT_R32G32_FLOAT,
+				0, 0,
+				D3D11_INPUT_PER_VERTEX_DATA, 0
+			},
+			{
+				"TEX", 0,
+				DXGI_FORMAT_R32G32_FLOAT,
+				0, 8,
+				D3D11_INPUT_PER_VERTEX_DATA, 0
+			}
+		};
+		device->CreateInputLayout(!quad ? desc : quad_desc, ARRAYSIZE(!quad ? desc : quad_desc), blob->GetBufferPointer(), blob->GetBufferSize(), &input_layout);
 	}
 
 	template<auto& device, auto& shader, auto& src>
@@ -154,5 +168,54 @@ namespace TCC
 		desc.DepthWriteMask = D3D11_DEPTH_WRITE_MASK_ALL;
 		desc.DepthFunc = D3D11_COMPARISON_LESS;
 		device->CreateDepthStencilState(&desc, &depth_stencil_state);
+	}
+
+	template<auto& device, auto& texture2d>
+	void CreateTexture2D(int2 res, DXGI_FORMAT format, const void* texture_data) {
+		D3D11_TEXTURE2D_DESC desc
+		{
+			.Width = (u32)res.x,
+			.Height = (u32)res.y,
+			.MipLevels = 1,
+			.ArraySize = 1,
+			.Format = format,
+			.SampleDesc = {1, 0},
+			.Usage = D3D11_USAGE_DEFAULT,
+			.BindFlags = D3D11_BIND_SHADER_RESOURCE,
+		};
+		D3D11_SUBRESOURCE_DATA subresource;
+		subresource.SysMemPitch = res.x * 4;
+		subresource.pSysMem = texture_data;
+
+		device->CreateTexture2D(&desc, &subresource, &texture2d);
+	}
+
+	template <auto& device, auto& resource, auto& srv>
+	void CreateSRV() {
+		device->CreateShaderResourceView(resource, nullptr, &srv);
+	}
+
+	template <auto& device, auto& sampler_state>
+	void CreateSamplerState() {
+		D3D11_SAMPLER_DESC desc;
+		desc.Filter = D3D11_FILTER_MIN_MAG_LINEAR_MIP_POINT;
+		desc.AddressU = D3D11_TEXTURE_ADDRESS_WRAP;
+		desc.AddressV = D3D11_TEXTURE_ADDRESS_WRAP;
+		desc.AddressW = D3D11_TEXTURE_ADDRESS_WRAP;
+		device->CreateSamplerState(&desc, &sampler_state);
+	}
+	
+	template <auto& device, auto& blend_state>
+	void CreateBlendState() {
+		static D3D11_BLEND_DESC blend_desc;
+		blend_desc.RenderTarget[0].BlendEnable = TRUE;
+		blend_desc.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;
+		blend_desc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;
+		blend_desc.RenderTarget[0].BlendOp = D3D11_BLEND_OP_ADD;
+		blend_desc.RenderTarget[0].SrcBlendAlpha = D3D11_BLEND_ONE;
+		blend_desc.RenderTarget[0].DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA;
+		blend_desc.RenderTarget[0].BlendOpAlpha = D3D11_BLEND_OP_ADD;
+		blend_desc.RenderTarget[0].RenderTargetWriteMask = D3D11_COLOR_WRITE_ENABLE_ALL;
+		device->CreateBlendState(&blend_desc, &blend_state);
 	}
 }

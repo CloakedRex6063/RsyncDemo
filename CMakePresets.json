@@ -3,17 +3,38 @@
   "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
   "configurePresets": [
     {
-      "name": "vs2022",
-      "displayName": "minsizerel-vs22",
+      "name": "vs22-debug",
+      "displayName": "vs22-debug",
       "generator": "Visual Studio 17 2022",
       "architecture": "Win32",
-      "binaryDir": "${sourceDir}/build/vs2022"
+      "binaryDir": "${sourceDir}/build/vs2022-debug"
     },
     {
-      "name": "ninja",
-      "displayName": "minsizerel-ninja",
+      "name": "vs22-release",
+      "displayName": "vs22-release",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "Win32",
+      "binaryDir": "${sourceDir}/build/vs2022-release"
+    },
+    {
+      "name": "ninja-debug",
+      "displayName": "ninja-debug",
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/ninja",
+      "binaryDir": "${sourceDir}/build/ninja-debug",
+      "architecture": {
+        "value": "x86",
+        "strategy": "external"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_CXX_COMPILER": "cl"
+      }
+    },
+    {
+      "name": "ninja-release",
+      "displayName": "ninja-release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/ninja-release",
       "architecture": {
         "value": "x86",
         "strategy": "external"
@@ -25,7 +46,23 @@
     }
   ],
   "buildPresets": [
-    { "name": "vs2022", "configurePreset": "vs2022", "configuration": "MinSizeRel" },
-    { "name": "ninja", "configurePreset": "ninja" }
+    {
+      "name": "vs22-debug",
+      "configurePreset": "vs22-debug",
+      "configuration": "Debug"
+    },
+    {
+      "name": "vs22-release",
+      "configurePreset": "vs22-release",
+      "configuration": "MinSizeRel"
+    },
+    {
+      "name": "ninja-debug",
+      "configurePreset": "ninja-debug"
+    },
+    {
+      "name": "ninja-release",
+      "configurePreset": "ninja-release"
+    }
   ]
 }

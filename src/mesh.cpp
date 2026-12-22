@@ -1,6 +1,10 @@
 #include "mesh.h"
-#include "math.h"
 #include "arena.h"
+#ifdef _DEBUG
+#include "stdio.h"
+#include "float.h"
+#include "common.h"
+#endif
 
 // Credits: https://paulbourke.org/geometry/polygonise/source1.c
 //			https://paulbourke.org/geometry/polygonise/DavidToth.zip
@@ -25,13 +29,12 @@ static float3 g_corners[8] = {
 	{0, 1, 1}
 };
 
-// compression enhancing attempt of having two separate scratches for vertices and normals
-static u8 g_verts_scratch[_AsMB(32)];
+static u8 g_verts_scratch[_AsMB(64)];
 static Arena g_verts_arena = { .memory = g_verts_scratch, .capacity = sizeof(g_verts_scratch) };
-static u8 g_norms_scratch[_AsMB(32)];
-static Arena g_norms_arena = { .memory = g_norms_scratch, .capacity = sizeof(g_norms_scratch) };
+static u8 g_indices_scratch[_AsMB(32)];
+static Arena g_indices_arena = { .memory = g_indices_scratch, .capacity = sizeof(g_indices_scratch) };
 
-float3 InterpolateVertex(float isosurface, float3 p1, float3 p2, float val_p1, float val_p2)
+float3 InterpolateVertex(float isosurface, const float3& p1, const float3& p2, float val_p1, float val_p2)
 {
 	float mu = 0.0f;
 	float3 p = {0.0f};
@@ -51,7 +54,7 @@ float3 InterpolateVertex(float isosurface, float3 p1, float3 p2, float val_p1, f
 	return p;
 }
 
-int PolygoniseTriangle(GridCell gc, float isosurface, Triangle* triangle, int v0, int v1, int v2, int v3)
+int PolygoniseTriangle(const GridCell& gc, float isosurface, Triangle* triangle, int v0, int v1, int v2, int v3)
 {
 	int triangle_num = 0, triangle_idx = 0;
 
@@ -131,7 +134,7 @@ int PolygoniseTriangle(GridCell gc, float isosurface, Triangle* triangle, int v0
 	return triangle_num;
 }
 
-int Polygonise(GridCell gc, float isosurface, Triangle* triangles) {
+int Polygonise(const GridCell& gc, float isosurface, Triangle* triangles) {
 	int total = 0;
 
 	for(int i = 0; i < 6; i++) {
@@ -141,46 +144,60 @@ int Polygonise(GridCell gc, float isosurface, Triangle* triangles) {
 	return total;
 }
 
-// SMOL_TODO: this will produce one normal per triangle, so implement a gradient calculation based on the SDF instead (for smoother normals)
-float3 GetNormal(const Triangle& t) {
-	float3 u = t.p[1] - t.p[0];
-	float3 v = t.p[2] - t.p[0];
-	return normalize(cross(u,v));
+//float3 GetNormal(const Triangle& t) {
+//	float3 u = t.p[1] - t.p[0];
+//	float3 v = t.p[2] - t.p[0];
+//	return normalize(cross(u,v));
+//}
+
+// https://iquilezles.org/articles/normalsSDF/
+float3 CalcNormal(const float3& p, SDF_Func sdf) {
+	static constexpr float h = 0.0001f;
+	// sry i didnt implement swizzling for float2,3,4 :D
+	static constexpr float3 k1 = {1.f, -1.f, -1.f};
+	static constexpr float3 k2 = {-1.f, -1.f, 1.f};
+	static constexpr float3 k3 = {-1.f, 1.f, -1.f};
+	static constexpr float3 k4 = float3(1.f);
+	return normalize(
+		k1 * sdf(p + k1 * h) +
+		k2 * sdf(p + k2 * h) +
+		k3 * sdf(p + k3 * h) +
+		k4 * sdf(p + k4 * h)
+	);
 }
 
-static float sphere_sdf_test(float3 p) {
-	return length(p) - 1.0f;
-}
+void GenerateMesh(int resolution, float cell_size, const float3& origin, SDF_Func sdf, Mesh* out_mesh) {
+	if(!out_mesh) return;
 
-void GenerateMesh_Test(int resolution, float cell_size, float3 origin, float isosurface) {
 	Arena_Reset(&g_verts_arena);
-	Arena_Reset(&g_norms_arena);
-	unsigned max_vertices = resolution * resolution * resolution * 36;
-	float3* verts = (float3*)Arena_Alloc(&g_verts_arena, max_vertices * sizeof(float3));
-	float3* norms = (float3*)Arena_Alloc(&g_norms_arena, max_vertices * sizeof(float3));
+	Arena_Reset(&g_indices_arena);
+	//const u32 max_vertices = resolution * resolution * resolution * 6;
+	out_mesh->verts = (Vertex*)Arena_Alloc(&g_verts_arena, 4096 * sizeof(Vertex));
+	out_mesh->indices = (u32*)Arena_Alloc(&g_indices_arena, 4096 * sizeof(u32));
 
-	if(!verts || !norms) return;
+	if(!out_mesh->verts || !out_mesh->indices) return;
 
-	unsigned vertex_count = 0;
+	u32 tri_count = 0, vertex_count = 0;
 	for(int x = 0; x < resolution; x++)
 	for(int y = 0; y < resolution; y++)
 	for(int z = 0; z < resolution; z++) {
 		GridCell cell{};
 		for(int i = 0; i < 8; i++) {
 			cell.p[i] = origin + (float3(x,y,z) + g_corners[i]) * cell_size;
-			cell.val[i] = sphere_sdf_test(cell.p[i]);
+			cell.val[i] = sdf(cell.p[i]);
 		}
 
 		Triangle triangles[12]{};
-		int count = Polygonise(cell, isosurface, triangles);
+		int count = Polygonise(cell, 0.f, triangles);
 		for(int i = 0; i < count; i++) {
-			float3 normal = GetNormal(triangles[i]);
 			for(int j = 0; j < 3; j++) {
-				verts[vertex_count] = triangles[i].p[j];
-				norms[vertex_count] = normal;
+				out_mesh->verts[vertex_count].position = triangles[i].p[j];
+				out_mesh->verts[vertex_count].normal = CalcNormal(triangles[i].p[j], sdf);
+				out_mesh->indices[vertex_count] = vertex_count;
 				vertex_count++;
 			}
 		}
 	}
-	// upload verts and norms to GPU immediately from here... somehow!
+	out_mesh->vertex_count = vertex_count;
+	out_mesh->index_count = vertex_count;
 }

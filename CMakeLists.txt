@@ -8,6 +8,10 @@ file(GLOB_RECURSE SMOL_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_SOURCE_DIR}/src/*.cpp
 )
 
+set(SMOL_RELEASE_SOURCES ${CMAKE_SOURCE_DIR}/src/crt.cpp)
+
+list(REMOVE_ITEM SMOL_SOURCES ${SMOL_RELEASE_SOURCES})
+
 file(GLOB_RECURSE SMOL_SHADERS CONFIGURE_DEPENDS
     ${CMAKE_SOURCE_DIR}/shaders/*.hlsl
 )
@@ -21,7 +25,10 @@ add_custom_target(smol_shaders
     VERBATIM
 )
 
-add_executable(smol WIN32 ${SMOL_SOURCES})
+add_executable(smol WIN32 
+    ${SMOL_SOURCES}
+    $<$<NOT:$<CONFIG:Debug>>:${SMOL_RELEASE_SOURCES}>
+)
 add_dependencies(smol smol_shaders)
 
 target_include_directories(smol PRIVATE ${CMAKE_SOURCE_DIR}/inc)
@@ -30,22 +37,64 @@ target_include_directories(smol PRIVATE ${CMAKE_SOURCE_DIR}/inc)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded")
 
+target_compile_options(smol PRIVATE 
+    /nologo
+    /std:c++latest
+    /Od
+)
+
 target_compile_options(smol PRIVATE
-    /d2noftol3 /Zc:threadSafeInit- /nologo /std:c++latest /O1 /Gr /Gy /Gw /sdl- /GS- /GR- /Zl /fp:fast /EHs-c-
+    $<$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>:
+        /d2noftol3 
+        /Zc:threadSafeInit- 
+        /Os 
+        /Oi 
+        /Gr 
+        /Gy 
+        /Gw 
+        /sdl- 
+        /GS- 
+        /GR- 
+        /Zl 
+        /fp:except- 
+        /EHs-c- 
+        /d2FH4-
+    >
+)
+
+target_compile_options(smol PRIVATE
+    $<$<CONFIG:Debug>:
+        /Zi
+        /RTC1
+    >
+)
+target_link_options(smol PRIVATE /MACHINE:x86 /SUBSYSTEM:WINDOWS)
+
+target_link_options(smol PRIVATE
+    $<$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>:
+        /ENTRY:WinMainCRTStartup 
+        /NODEFAULTLIB 
+        /MANIFEST:NO 
+        /INCREMENTAL:NO 
+        /DYNAMICBASE:NO 
+        /EMITPOGOPHASEINFO
+        /OPT:REF
+        /OPT:ICF
+    >
+)
+
+target_link_options(smol PRIVATE
+    $<$<CONFIG:Debug>:
+        /DEBUG
+        /OPT:NOREF
+        /OPT:NOICF
+    >
 )
 
 set(SMOL_CRT "${CMAKE_SOURCE_DIR}/ext/smol_crt.lib")
-set(CRINKLER "${CMAKE_SOURCE_DIR}/ext/Crinkler.exe")
+set(SQUISHY "${CMAKE_SOURCE_DIR}/ext/squishy-x86.exe")
 
-set(SMOL_LIBS kernel32.lib user32.lib d3d11.lib d3dcompiler.lib)
+set(SMOL_LIBS ole32.lib uuid.lib kernel32.lib user32.lib d3d11.lib d3dcompiler.lib)
 
-# TODO: add more libs that we need here later (just.. we need it for both paths of course!)
-if(CMAKE_GENERATOR STREQUAL "Ninja")
-    list(JOIN SMOL_LIBS " " SMOL_LIBS)
-    set(CMAKE_CXX_LINK_EXECUTABLE
-        "\"${CRINKLER}\" <OBJECTS> \"${SMOL_CRT}\" ${SMOL_LIBS} \
-        /OUT:<TARGET> /ENTRY:WinMainCRTStartup /SUBSYSTEM:WINDOWS /NODEFAULTLIB /PRIORITY:NORMAL /UNSAFEIMPORT /COMPMODE:SLOW \
-        /TINYIMPORT /TINYHEADER /OVERRIDEALIGNMENTS:8 /HASHSIZE:200 /ORDERTRIES:1000 /REPORT:${CMAKE_BINARY_DIR}/report.html")
-else()
-    target_link_libraries(smol PRIVATE ${SMOL_LIBS})
-endif()
+target_link_libraries(smol PRIVATE $<$<NOT:$<CONFIG:Debug>>:${SMOL_CRT}> ${SMOL_LIBS})
+add_custom_command(TARGET smol POST_BUILD COMMAND ${SQUISHY} -i "$<TARGET_FILE:smol>" -o "$<TARGET_FILE_DIR:smol>/$<TARGET_FILE_BASE_NAME:smol>-compressed$<TARGET_FILE_SUFFIX:smol>")

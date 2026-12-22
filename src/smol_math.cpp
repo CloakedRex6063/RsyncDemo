@@ -1,21 +1,26 @@
 #include "smol_math.h"
 #include "math.h"
 #include "string.h"
+#include "intrin.h"
 
-S_INL float rsqrtf(const float x) {
-	return 1.0f / (float)sqrt(x);
+float sqrt_float(const float x) {
+	return (float)::sqrt(x);
 }
 
-S_INL float length(const float2& v) {
-	return (float)sqrt(dot(v,v));
+float rsqrtf(const float x) {
+	return 1.0f / sqrt_float(x);
 }
 
-S_INL float length(const float3& v) {
-	return (float)sqrt(dot(v,v));
+float length(const float2& v) {
+	return sqrt_float(dot(v,v));
 }
 
-S_INL float length(const float4& v) {
-	return (float)sqrt(dot(v,v));
+float length(const float3& v) {
+	return sqrt_float(dot(v,v));
+}
+
+float length(const float4& v) {
+	return sqrt_float(dot(v,v));
 }
 
 // Matrices
@@ -401,21 +406,11 @@ float4x4 float4x4::Translation( const float3 &v )
 void float4x4::SetPerspectiveFovRH( const f32 fovy, const f32 aspect, const f32 zn, const f32 zf )
 {
 	SetIdentity();
-	_11 = 1.0f / ( aspect*(f32)tan( fovy / 2.0f ) );
-	_22 = 1.0f / (f32)tan( fovy / 2.0f );
+	double bs = (double)fovy / 2.0;
+	_11 = 1.0f / ( aspect*(f32)tan( bs ) );
+	_22 = 1.0f / (f32)tan( bs );
 	_33 = zf / ( zn - zf );
 	_34 = -1.0f;
-	_43 = ( zf*zn ) / ( zn - zf );
-	_44 = 0.0f;
-}
-
-void float4x4::SetPerspectiveFovLH( const f32 fovy, const f32 aspect, const f32 zn, const f32 zf )
-{
-	SetIdentity();
-	_11 = 1.0f / ( aspect*(f32)tan( fovy / 2.0f ) );
-	_22 = 1.0f / (f32)tan( fovy / 2.0f );
-	_33 = zf / ( zf - zn );
-	_34 = 1.0f;
 	_43 = ( zf*zn ) / ( zn - zf );
 	_44 = 0.0f;
 }
@@ -501,7 +496,7 @@ float4x4 float4x4::Inverted() const
 			if ( i != j )
 				vec[ j > i ? j - 1 : j ] = Row( j );
 
-		float4 v = cross( vec[ 0 ], vec[ 1 ], vec[ 2 ] )*float4( (f32)pow( -1.0f, i ) / det );
+		float4 v = cross( vec[ 0 ], vec[ 1 ], vec[ 2 ] )*float4( (f32)::pow( -1.0, i ) / det );
 
 		out.m[ 0 ][ i ] = v.x;
 		out.m[ 1 ][ i ] = v.y;
@@ -569,12 +564,12 @@ float4x4::float4x4( f32 f11, f32 f12, f32 f13, f32 f14, f32 f21, f32 f22, f32 f2
 float4x4::float4x4( const f32 *f )
 {
 	if ( !f ) return;
-	memcpy( &_11, f, 16 * sizeof( f32 ) );
+	::memcpy( &_11, f, 16 * sizeof( f32 ) );
 }
 
 float4x4::float4x4( const float4x4 &mx )
 {
-	memcpy( &_11, &mx._11, 16 * sizeof( f32 ) );
+	::memcpy( &_11, &mx._11, 16 * sizeof( f32 ) );
 }
 
 f32 &float4x4::operator() ( u32 Row, u32 Col )

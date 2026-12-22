@@ -206,7 +206,6 @@ public:
 	void SetLookAtRH( const float3 &Eye, const float3 &Target, const float3 &Up );
 	void SetOrthoLH( const f32 w, const f32 h, const f32 zn, const f32 zf );
 	void SetOrthoRH( const f32 w, const f32 h, const f32 zn, const f32 zf );
-	void SetPerspectiveFovLH( const f32 fovy, const f32 aspect, const f32 zn, const f32 zf );
 	void SetPerspectiveFovRH( const f32 fovy, const f32 aspect, const f32 zn, const f32 zf );
 	static float4x4 Translation( const float3 &v );
 	static float4x4 Scaling( const float3 &v );
@@ -287,6 +286,7 @@ S_INL float4 operator/(const float4& a, const float4& b) {
 S_INL float fabs(float f) { return f < 0 ? -f : f; }
 S_INL float minf( const float a, const float b ) { return a < b ? a : b; }
 S_INL float maxf( const float a, const float b ) { return a > b ? a : b; }
+S_INL float sqrt_float(const float x);
 S_INL float rsqrtf(const float x);
 S_INL float dot(const float2& a, const float2& b) { return a.x * b.x + a.y * b.y; }
 S_INL float dot(const float3& a, const float3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
@@ -294,9 +294,9 @@ S_INL float dot(const float4& a, const float4& b) { return a.x * b.x + a.y * b.y
 S_INL float sqr_length(const float2& v) { return dot(v,v); }
 S_INL float sqr_length(const float3& v) { return dot(v,v); }
 S_INL float sqr_length(const float4& v) { return dot(v,v); }
-S_INL float length(const float2& v);
-S_INL float length(const float3& v);
-S_INL float length(const float4& v);
+float length(const float2& v);
+float length(const float3& v);
+float length(const float4& v);
 S_INL float2 normalize(const float2& v) { return v * rsqrtf(dot(v,v)); }
 S_INL float3 normalize(const float3& v) { return v * rsqrtf(dot(v,v)); }
 S_INL float4 normalize(const float4& v) { return v * rsqrtf(dot(v,v)); }

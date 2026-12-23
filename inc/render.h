@@ -197,7 +197,7 @@ namespace TCC
 
 	template <auto& device, auto& sampler_state>
 	void CreateSamplerState() {
-		D3D11_SAMPLER_DESC desc;
+		D3D11_SAMPLER_DESC desc = {};
 		desc.Filter = D3D11_FILTER_MIN_MAG_LINEAR_MIP_POINT;
 		desc.AddressU = D3D11_TEXTURE_ADDRESS_WRAP;
 		desc.AddressV = D3D11_TEXTURE_ADDRESS_WRAP;
@@ -207,7 +207,7 @@ namespace TCC
 	
 	template <auto& device, auto& blend_state>
 	void CreateBlendState() {
-		static D3D11_BLEND_DESC blend_desc;
+		D3D11_BLEND_DESC blend_desc = {};
 		blend_desc.RenderTarget[0].BlendEnable = TRUE;
 		blend_desc.RenderTarget[0].SrcBlend = D3D11_BLEND_SRC_ALPHA;
 		blend_desc.RenderTarget[0].DestBlend = D3D11_BLEND_INV_SRC_ALPHA;

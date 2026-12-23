@@ -8,4 +8,4 @@ enum class TextureType : u32 {
 	Text,
 };
 
-void GenerateText(const int2& res, const char* text, u8* out_tex_data);
+void GenerateText(const int2& res, const int2& pos, const u32 size, const char* text, u8* out_tex_data);

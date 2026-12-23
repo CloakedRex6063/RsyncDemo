@@ -76,8 +76,10 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     GenerateMesh(36, 0.15f, float3(-3.f, -3.f, -3.f), torus_sdf, &s_sphere);
 
     static constexpr int2 TEXT_RES = {512, 256};
+    static constexpr int2 TEXT_POS = {32, 32};
+    static constexpr u32 TEXT_SIZE = 72;
     u8* text_mem = new u8[TEXT_RES.x * TEXT_RES.y * 4];
-    GenerateText(TEXT_RES, "bullshit", text_mem);
+    GenerateText(TEXT_RES, TEXT_POS, TEXT_SIZE, "bullshit", text_mem);
     CreateTexture2D<device, test_tex2d>(TEXT_RES, DXGI_FORMAT_R8G8B8A8_UNORM, text_mem);
     CreateSRV<device, test_tex2d, test_srv>();
     CreateSamplerState<device, sampler_state>();

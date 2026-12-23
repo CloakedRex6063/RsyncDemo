@@ -68,7 +68,8 @@ target_compile_options(smol PRIVATE
         /RTC1
     >
 )
-target_link_options(smol PRIVATE /MACHINE:x86 /SUBSYSTEM:WINDOWS)
+# we need /DEBUG also in release because rekkrunchy this way outputs a .pdb which then gets turned into a .kkp file (used with https://github.com/ConspiracyHu/kkpView-public)
+target_link_options(smol PRIVATE /MACHINE:x86 /SUBSYSTEM:WINDOWS /BASE:0x600000 /DYNAMICBASE:NO /DEBUG)
 
 target_link_options(smol PRIVATE
     $<$<OR:$<CONFIG:Release>,$<CONFIG:MinSizeRel>>:
@@ -76,7 +77,6 @@ target_link_options(smol PRIVATE
         /NODEFAULTLIB 
         /MANIFEST:NO 
         /INCREMENTAL:NO 
-        /DYNAMICBASE:NO 
         /EMITPOGOPHASEINFO
         /OPT:REF
         /OPT:ICF
@@ -85,16 +85,15 @@ target_link_options(smol PRIVATE
 
 target_link_options(smol PRIVATE
     $<$<CONFIG:Debug>:
-        /DEBUG
         /OPT:NOREF
         /OPT:NOICF
     >
 )
 
 set(SMOL_CRT "${CMAKE_SOURCE_DIR}/ext/smol_crt.lib")
-set(SQUISHY "${CMAKE_SOURCE_DIR}/ext/squishy-x86.exe")
+set(REKKRUNCHY "${CMAKE_SOURCE_DIR}/ext/rekkrunchy-0.30.3.exe")
 
 set(SMOL_LIBS ole32.lib uuid.lib kernel32.lib user32.lib gdi32.lib d3d11.lib d3dcompiler.lib)
 
 target_link_libraries(smol PRIVATE $<$<NOT:$<CONFIG:Debug>>:${SMOL_CRT}> ${SMOL_LIBS})
-add_custom_command(TARGET smol POST_BUILD COMMAND ${SQUISHY} -i "$<TARGET_FILE:smol>" -o "$<TARGET_FILE_DIR:smol>/$<TARGET_FILE_BASE_NAME:smol>-compressed$<TARGET_FILE_SUFFIX:smol>")
+add_custom_command(TARGET smol POST_BUILD COMMAND ${REKKRUNCHY} --best --out "$<TARGET_FILE_DIR:smol>/$<TARGET_FILE_BASE_NAME:smol>-compressed$<TARGET_FILE_SUFFIX:smol>" "$<TARGET_FILE:smol>")

@@ -716,3 +716,7 @@ bool float4x4::operator !=( const float4x4& mat ) const
 {
 	return 0 != memcmp( &_11, &mat._11, 16 * sizeof( f32 ) );
 }
+
+float3 Camera::GetForward() const {
+    return normalize( float3( (float)cos( Pitch ) * (float)sin( Yaw ), (float)sin( Pitch ), (float)cos( Pitch ) * (float)cos( Yaw ) ) );
+}

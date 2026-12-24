@@ -35,6 +35,7 @@ static ID3D11Buffer* quad_vbuf = nullptr;
 static ID3D11SamplerState* sampler_state = nullptr;
 static ID3D11BlendState* blend_state = nullptr;
 static Mesh s_sphere;
+static Camera s_camera;
 
 struct ConstantBuffer
 {
@@ -110,8 +111,8 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
 
         Audio_Update();
 
-        constant_buffer_data.view.SetLookAtRH(float3(0, 2, 5), float3(0, 0, 0), float3(0, 1, 0));
-        constant_buffer_data.proj.SetPerspectiveFovRH(1.0f, 1920.f / 1080.f, 0.1f, 100.f);
+        constant_buffer_data.view = s_camera.GetViewMatrix();
+        constant_buffer_data.proj = s_camera.GetProjectionMatrix();
         TCC::UpdateConstantBuffer<context, constant_buffer>(constant_buffer_data);
 
         static constexpr float clear_color[4] = {0.392f, 0.584f, 0.929f, 1.f};

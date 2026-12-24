@@ -340,3 +340,70 @@ inline float3 smoothstep( const float3 a, const float3 b, const float3 x )
 
 #define _AsKB(x) ( x * 1024 )
 #define _AsMB(x) ( x * 1024 * 1024 )
+
+static constexpr float g_PI = 3.141592654f;
+static constexpr float g_2PI = 6.283185307f;
+static constexpr float g_1DIVPI = 0.318309886f;
+static constexpr float g_1DIV2PI = 0.159154943f;
+static constexpr float g_PIDIV2 = 1.570796327f;
+static constexpr float g_PIDIV4 = 0.785398163f;
+static constexpr float4 g_IdentityR0 = { 1.0f, 0.0f, 0.0f, 0.0f };
+static constexpr float4 g_IdentityR1 = { 0.0f, 1.0f, 0.0f, 0.0f };
+static constexpr float4 g_IdentityR2 = { 0.0f, 0.0f, 1.0f, 0.0f };
+static constexpr float4 g_IdentityR3 = { 0.0f, 0.0f, 0.0f, 1.0f };
+
+inline constexpr float ConvertToRadians(float fDegrees) noexcept { return fDegrees * (g_PI / 180.0f); }
+inline constexpr float ConvertToDegrees(float fRadians) noexcept { return fRadians * (180.0f / g_PI); }
+
+struct Camera final {
+    float3 Position{ 0.f, 2.f, 5.f };
+    static constexpr float Aspect{ 1920.f / 1080.f };  // calculate from screen res!!!!!!!!
+    float Yaw{ 0.0f };                // radians
+    float Pitch{ 0.0f };              // radians
+    float Fov{ g_PIDIV4 };           // equals XMConvertToRadians( 45.0f )
+    static constexpr float NearZ{ 0.1f };
+    static constexpr float FarZ{ 1000.0f };
+    static constexpr float PitchLimit{ g_PIDIV2 - ConvertToRadians( 0.5f ) };
+
+    void ClampPitch() {
+        Pitch = maxf( -PitchLimit, minf( Pitch, PitchLimit ) );
+    }
+
+    [[nodiscard]] float3 GetForward() const;
+
+    [[nodiscard]] float3 GetRight() const {
+        return normalize( cross( GetForward(), g_IdentityR1 ) );
+    }
+
+    [[nodiscard]] float3 GetUp() const{
+        return cross( GetForward(), GetRight() );
+    }
+
+    [[nodiscard]] float4x4 GetViewMatrix() const {
+		float4x4 m;
+		m.SetIdentity();
+		m.SetLookAtRH(Position, GetForward(), g_IdentityR1);
+        return m;
+    }
+
+    [[nodiscard]] float4x4 GetProjectionMatrix() const {
+		float4x4 m;
+		m.SetIdentity();
+		m.SetPerspectiveFovRH(Fov, Aspect, NearZ, FarZ);
+		return m;
+    }
+
+    void Move( float dForward, float dRight, float dUp, float speed ) {
+        float3 delta = GetForward() * dForward;
+        delta = delta + GetRight() * dRight;
+        delta = delta + g_IdentityR1 * dUp;
+        delta = normalize( delta ) * speed;
+        Position = Position + delta;
+    }
+
+    void Rotate( float dYaw, float dPitch ) {
+        Yaw += dYaw;
+        Pitch += dPitch;
+        ClampPitch();
+    }
+};

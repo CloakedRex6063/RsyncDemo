@@ -216,15 +216,6 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         // draw yo shit here
         context->DrawIndexed(s_sphere.index_count, 0, 0);
 
-        // Alex I commented this, cause u couldn't see the grass, pls don't kill me lol
-        // context->IASetInputLayout(q_input_layout);
-        // context->VSSetShader(quad_vs, nullptr, 0);
-        // context->PSSetShader(quad_ps, nullptr, 0);
-        // context->PSSetShaderResources(0, 1, &test_srv);
-        // context->PSSetSamplers(0, 1, &sampler_state);
-        // context->IASetVertexBuffers(0, 1, &quad_vbuf, &quad_stride, &offset);
-        // context->Draw(quad_num_verts, 0);
-
         UINT zero = 0;
         context->CSSetUnorderedAccessViews(0, 1, &visible_patches_uav, &zero);
         context->CSSetShader(grass_cs, nullptr, 0);
@@ -241,6 +232,15 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         context->PSSetShader(grass_ps, nullptr, 0);
         context->VSSetShaderResources(0, 1, &visible_patches_srv);
         context->DrawIndexedInstancedIndirect(indirect_grass_buffer, 0);
+
+        // Alex I commented this, cause u couldn't see the grass, pls don't kill me lol
+        context->IASetInputLayout(q_input_layout);
+        context->VSSetShader(quad_vs, nullptr, 0);
+        context->PSSetShader(quad_ps, nullptr, 0);
+        context->PSSetShaderResources(0, 1, &test_srv);
+        context->PSSetSamplers(0, 1, &sampler_state);
+        context->IASetVertexBuffers(0, 1, &quad_vbuf, &quad_stride, &offset);
+        context->Draw(quad_num_verts, 0);
 
         swapchain->Present(1, 0);
     }

@@ -7,6 +7,7 @@
 using u8 = unsigned char;
 using u16 = unsigned short;
 using u32 = unsigned int;
+using uint = u32;
 using u64 = unsigned long long;
 using f32 = float;
 using f64 = double;
@@ -356,7 +357,7 @@ inline constexpr float ConvertToRadians(float fDegrees) noexcept { return fDegre
 inline constexpr float ConvertToDegrees(float fRadians) noexcept { return fRadians * (180.0f / g_PI); }
 
 struct Camera final {
-    float3 Position{ 0.f, 2.f, 5.f };
+    float3 Position{ 0.f, 5.f, 40.f };
     static constexpr float Aspect{ 1920.f / 1080.f };  // calculate from screen res!!!!!!!!
     float Yaw{ 0.0f };                // radians
     float Pitch{ 0.0f };              // radians

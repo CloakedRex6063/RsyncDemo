@@ -1,3 +1,5 @@
+#include "common.hlsl"
+
 struct VertexDesc
 {
     float3 position : POS;
@@ -9,13 +11,6 @@ struct PixelDesc
     float4 position : SV_POSITION;
     float4 color    : COL;
 };
-
-cbuffer ConstantBuffer : register(b0)
-{
-    row_major float4x4 model;
-    row_major float4x4 view;
-    row_major float4x4 proj;
-}
 
 PixelDesc vs_main(VertexDesc input)
 {

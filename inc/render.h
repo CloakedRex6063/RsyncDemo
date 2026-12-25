@@ -9,13 +9,16 @@ namespace TCC
 	enum class BufferType : u32 {
 		Index = 0,
 		Vertex,
-		Constant
+		Constant,
+		Indirect,
+		Structured,
 	};
 
-	template <auto& device, auto& buffer>
-	void CreateBuffer(BufferType type, u32 size, const void* data = nullptr) {
-		u32 bind_flags, cpu_access_flags = 0;
+	template <auto& device, auto& buffer, BufferType type>
+	void CreateBuffer(size_t size, const void* data = nullptr, uint stride = 0) {
+		u32 bind_flags, cpu_access_flags = 0, misc_flags = 0;
 		D3D11_USAGE usage;
+	
 		D3D11_SUBRESOURCE_DATA buffer_data = {};
 
 		switch(type) {
@@ -32,18 +35,30 @@ namespace TCC
 			bind_flags = D3D11_BIND_CONSTANT_BUFFER;
 			cpu_access_flags = D3D11_CPU_ACCESS_WRITE;
 		} break;
+		case BufferType::Indirect: {
+			usage = D3D11_USAGE_DEFAULT;
+			bind_flags = D3D11_BIND_UNORDERED_ACCESS;
+			misc_flags = D3D11_RESOURCE_MISC_DRAWINDIRECT_ARGS;
+		} break;
+		case BufferType::Structured: {
+			usage = D3D11_USAGE_DEFAULT;
+			bind_flags = D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_UNORDERED_ACCESS;
+			misc_flags = D3D11_RESOURCE_MISC_BUFFER_STRUCTURED;
+		} break;
 		default: break;
 		}
 
 		buffer_data.pSysMem = data;
 
-		D3D11_BUFFER_DESC buffer_desc = {};
-		buffer_desc.ByteWidth = size;
-		buffer_desc.Usage = usage;
-		buffer_desc.BindFlags = bind_flags;
-		buffer_desc.CPUAccessFlags = cpu_access_flags;
-		buffer_desc.MiscFlags = 0;
-		buffer_desc.StructureByteStride = 0;
+		D3D11_BUFFER_DESC buffer_desc = {
+			.ByteWidth = (UINT)size,
+			.Usage = usage,
+			.BindFlags = bind_flags,
+			.CPUAccessFlags = cpu_access_flags,
+			.MiscFlags = misc_flags,
+			.StructureByteStride = stride,
+		};
+
 		device->CreateBuffer(&buffer_desc, data != nullptr ? &buffer_data : nullptr, &buffer);
 	}
 
@@ -81,16 +96,16 @@ namespace TCC
 		device->CreateDepthStencilView(texture, nullptr, &dsv);
 	}
 
-	template<auto& device, auto& shader, auto& src>
+	template<auto& device, auto& shader, auto& src, const D3D_SHADER_MACRO* macros = nullptr>
 	void CreateComputeShader()
 	{
-		ID3DBlob* blob;
-		D3DCompile(src, sizeof(src) - 1, nullptr, nullptr, nullptr, "cs_main", "cs_5_0", 0, 0, &blob, nullptr);
-		device->CreateComputeShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &shader);
+	    ID3DBlob* blob;
+	    D3DCompile(src, sizeof(src) - 1, nullptr, macros, nullptr, "cs_main", "cs_5_0", 0, 0, &blob, nullptr);
+	    device->CreateComputeShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &shader);
 	}
 
-	template<auto& device, auto& input_layout, auto& shader, auto& src>
-	void CreateVertexShader(bool quad = false)
+	template<auto& device, auto& input_layout, auto& shader, auto& src, bool quad = false>
+	void CreateVertexShader()
 	{
 		ID3DBlob* blob;
 		D3DCompile(src, sizeof(src) - 1, nullptr, nullptr, nullptr, "vs_main", "vs_5_0", 0, 0, &blob, nullptr);
@@ -124,6 +139,14 @@ namespace TCC
 			}
 		};
 		device->CreateInputLayout(!quad ? desc : quad_desc, ARRAYSIZE(!quad ? desc : quad_desc), blob->GetBufferPointer(), blob->GetBufferSize(), &input_layout);
+	}
+
+	template<auto& device, auto& shader, auto& src>
+	void CreateVertexShader()
+	{
+		ID3DBlob* blob;
+		D3DCompile(src, sizeof(src) - 1, nullptr, nullptr, nullptr, "vs_main", "vs_5_0", 0, 0, &blob, nullptr);
+		device->CreateVertexShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &shader);
 	}
 
 	template<auto& device, auto& shader, auto& src>

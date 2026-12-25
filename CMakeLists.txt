@@ -19,10 +19,21 @@ file(GLOB_RECURSE SMOL_SHADERS CONFIGURE_DEPENDS
 set_source_files_properties(${SMOL_SHADERS} PROPERTIES VS_TOOL_OVERRIDE "None")
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
-add_custom_target(smol_shaders
+set(SMOL_SHADER_HEADERS)
+foreach(shader ${SMOL_SHADERS})
+    get_filename_component(stem ${shader} NAME_WE)
+    list(APPEND SMOL_SHADER_HEADERS ${CMAKE_SOURCE_DIR}/inc/shaders/${stem}_shader.h)
+endforeach()
+
+add_custom_command(
+    OUTPUT ${SMOL_SHADER_HEADERS}
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/minify_shaders.py
-    SOURCES ${SMOL_SHADERS}
+    DEPENDS ${SMOL_SHADERS} ${CMAKE_SOURCE_DIR}/scripts/minify_shaders.py
     VERBATIM
+)
+add_custom_target(smol_shaders
+    DEPENDS ${SMOL_SHADER_HEADERS}
+    SOURCES ${SMOL_SHADERS}
 )
 
 add_executable(smol WIN32 

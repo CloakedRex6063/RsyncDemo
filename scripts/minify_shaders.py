@@ -1,6 +1,13 @@
 import subprocess
 import sys
 from pathlib import Path
+import re, tempfile
+
+# Add support for includes without messing with the dumb dx11 syntax bs
+def inline(shader: Path) -> str:
+    return re.sub(r'^[ \t]*#include\s+"([^"]+)".*$',
+                  lambda m: inline(shader.parent / m[1]) + "\n",
+                  shader.read_text(), flags=re.M)
 
 ROOT = Path(__file__).resolve().parent.parent
 MINIFIER = ROOT / "ext" / "shader_minifier.exe"
@@ -31,8 +38,10 @@ def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     for shader in SHADER_DIR.rglob("*.hlsl"):
         header = OUT_DIR / f"{shader.stem}_shader.h"
+        tmp = Path(tempfile.gettempdir()) / shader.name
+        tmp.write_text(inline(shader))
         print(f"Minifying shader {shader.name}")
-        minify(shader, header)
+        minify(tmp, header)
 
 
 if __name__ == "__main__":

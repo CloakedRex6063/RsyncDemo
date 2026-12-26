@@ -3,6 +3,9 @@
 #include "d3d11.h"
 #include "d3dcompiler.h"
 #include "smol_math.h"
+#if _DEBUG
+#include "stdio.h"
+#endif
 
 namespace TCC
 {
@@ -108,8 +111,23 @@ namespace TCC
 	void CreateComputeShader()
 	{
 	    ID3DBlob* blob;
+#ifndef _DEBUG
 	    D3DCompile(src, sizeof(src) - 1, nullptr, macros, nullptr, "cs_main", "cs_5_0", 0, 0, &blob, nullptr);
 	    device->CreateComputeShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &shader);
+#else
+    ID3DBlob* e = nullptr;
+    HRESULT hr = D3DCompile(src, sizeof(src) - 1, nullptr, macros, nullptr, "cs_main", "cs_5_0", D3D10_SHADER_DEBUG, 0u, &blob, &e);
+    if (FAILED(hr)) {
+        char message[4096];
+        sprintf(message, "unknown compiler error");
+        if (e != NULL) sprintf(message, "%s", (char*)e->GetBufferPointer());
+        MessageBoxA(nullptr, message, "Shader Error", MB_OK);
+    }
+    else {
+        device->CreateComputeShader((DWORD*)blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &shader);
+    }
+    if (e) e->Release();
+#endif
 	}
 
 	template<auto& device, auto& input_layout, auto& shader, auto& src, bool quad = false>
@@ -202,7 +220,7 @@ namespace TCC
 	}
 
 	template<auto& device, auto& texture2d>
-	void CreateTexture2D(const int2& res, DXGI_FORMAT format, const void* texture_data) {
+	void CreateTexture2D(const int2& res, DXGI_FORMAT format, const void* texture_data = nullptr) {
 		D3D11_TEXTURE2D_DESC desc
 		{
 			.Width = (u32)res.x,
@@ -218,28 +236,36 @@ namespace TCC
 		subresource.SysMemPitch = format == DXGI_FORMAT_R16G16B16A16_FLOAT ? res.x * 8 : res.x * 4;
 		subresource.pSysMem = texture_data;
 
-		device->CreateTexture2D(&desc, &subresource, &texture2d);
+		device->CreateTexture2D(&desc, texture_data ? &subresource : nullptr, &texture2d);
 	}
 
 	template<auto& device, auto& texture3d>
-	void CreateTexture3D(const uint3& res, DXGI_FORMAT format, const void* texture_data) {
-		D3D11_TEXTURE3D_DESC desc { 
-			format,
-			D3D11_USAGE_DEFAULT,
-			D3D11_BIND_UNORDERED_ACCESS | D3D11_BIND_SHADER_RESOURCE
-		};
+    void CreateTexture3D(const uint3& res, DXGI_FORMAT format, const void* texture_data = nullptr) {
+        D3D11_TEXTURE3D_DESC desc {
+            .Width = res.x,
+            .Height = res.y,
+            .Depth = res.z,
+            .Format = format,
+            .Usage = D3D11_USAGE_DEFAULT,
+            .BindFlags =  D3D11_BIND_UNORDERED_ACCESS | D3D11_BIND_SHADER_RESOURCE
+        };
 
-		D3D11_SUBRESOURCE_DATA subresource;
-		subresource.SysMemPitch = res.x * 8;
-		subresource.SysMemSlicePitch = res.x * res.y * 8;
-		subresource.pSysMem = texture_data;
-		
-		device->CreateTexture3D(&desc, &subresource, &texture3d);
-	}
+        D3D11_SUBRESOURCE_DATA subresource;
+        subresource.SysMemPitch = res.x * 8;
+        subresource.SysMemSlicePitch = res.x * res.y * 8;
+        subresource.pSysMem = texture_data;
+        
+        device->CreateTexture3D(&desc, texture_data ? &subresource : nullptr, &texture3d);
+    }
 
 	template <auto& device, auto& resource, auto& srv>
 	void CreateSRV() {
 		device->CreateShaderResourceView(resource, nullptr, &srv);
+	}
+
+	template <auto& device, auto& res, auto& uav, D3D11_UNORDERED_ACCESS_VIEW_DESC* desc = nullptr>
+	void CreateUAV() {
+		device->CreateUnorderedAccessView(res, desc, &uav);
 	}
 
 	template <auto& device, auto& sampler_state>

@@ -1,4 +1,4 @@
-cbuffer CloudCBuf : register(b0)
+cbuffer CloudCBuf : register(b1)
 {
     row_major float4x4 InvProj;
     row_major float4x4 InvView;
@@ -15,14 +15,9 @@ Texture2D<float4> wth;
 RWTexture2D<float4> SceneTex;
 SamplerState smp;
 
-float3 f3(float v)
-{
-    return float3(v, v, v);
-}
-
-static const float3 sigmaS = f3(.5); // scattering coefficient
-static const float3 sigmaA = f3(.05); // absorption coefficient
-static const float3 sigmaE = max(sigmaS + sigmaA, f3(1e-6)); // extinction coefficient
+static const float3 sigmaS = float3(.5,.5,.5); // scattering coefficient
+static const float3 sigmaA = float3(.05, .05, .05); // absorption coefficient
+static const float3 sigmaE = max(sigmaS + sigmaA, float3(1e-6, 1e-6, 1e-6)); // extinction coefficient
 static const float3 tileSize = float3(90., 150., 240.); // bigger = fewer, larger clouds
 
 // Camera space matches OpenGL convention where cam forward is -z. In unity forward is positive z.
@@ -48,9 +43,7 @@ float2 rayBoxDist(float3 ro, float3 inv_ro)
 float hg(float g, float mu)
 {
     float gg = g * g;
-
-    return (1.0 / 12.566) *
-        ((1.0 - gg) / pow(1.0 + gg - 2.0 * g * mu, 1.5));
+    return 1. / 12.566 * ((1. - gg) / pow(1. + gg - 2. * g * mu, 1.5));
 }
 
 float remap(float v, float lo, float hi, float newLo, float newHi)
@@ -75,10 +68,10 @@ float sampleDensity(float3 p)
 
     // tile the 3D texture with cross-fade blending to hide seams
     float3 pLocal = fmod(p, tileSize);
-    pLocal += tileSize * step(pLocal, f3(-1e-6));
+    pLocal += tileSize * step(pLocal, float3(-1e-6, -1e-6, -1e-6));
     float3 tileBlend = smoothstep(0., .5, pLocal / tileSize) * smoothstep(1., .5, pLocal / tileSize);
     float3 pLocal2 = fmod(p + tileSize * .5, tileSize);
-    pLocal2 += tileSize * step(pLocal2, f3(-1e-6));
+    pLocal2 += tileSize * step(pLocal2, float3(-1e-6, -1e-6, -1e-6));
 
     // sample both tile positions with all 4 channels
     float4 wrlSample1 = wrl.SampleLevel(smp, pLocal / tileSize * .3 + .5, 0);
@@ -133,7 +126,7 @@ float sampleDensity(float3 p)
 
 float3 multipleOctaves(float extinction, float mu, float stepL)
 {
-    float3 luminance = f3(0);
+    float3 luminance = float3(0.,0.,0.);
     float a = 1., b = 1., c = 1., phase;
     for (float i = 0.; i < 4.; i++)
     {
@@ -152,7 +145,7 @@ float lightmarch(float3 p, float mu)
 {
     static const int NUM_LIGHT_SAMPLES = 8;
     float3 dirToLight = normalize(LightPos);
-    float2 lightDist = rayBoxDist(p, 1/dirToLight);
+    float2 lightDist = rayBoxDist(p, 1 / dirToLight);
     float stepSize = lightDist.y / float(NUM_LIGHT_SAMPLES);
     float totalDensity = 0.;
     for (int i = 0; i < NUM_LIGHT_SAMPLES; i++)
@@ -166,29 +159,29 @@ float lightmarch(float3 p, float mu)
 }
 
 [numthreads(8,8,1)]
-void cs_5_0(uint3 i : SV_DispatchThreadID)
+void cs_main(uint3 id : SV_DispatchThreadID)
 {
-    float2 uv = float2(i.xy) / float2(1920., 1080.) -.5;
+    float2 uv = float2(id.xy) / float2(1920., 1080.) -.5;
     uv /= float2(.5625, 1.); // .5625 = 1080./1920.
     uv.y = -uv.y; // I don't know why the y axis was flipped :?
     float3 viewVector = mul(InvProj, float4(uv * 2 - 1, 0, -1));
     viewVector = mul(InvView, float4(viewVector, 0));
     float3 ro = CamPos;
     float vl = length(viewVector);
-    float3 rd = viewVector / vl;
+    float3 rd = viewVector / float3(vl, vl, vl);
     float nl_depth = DepthTex.Sample(smp, uv);
     float depth = .1 * 1000. / (1000. - nl_depth * (1000. - .1));
-    float2 ray_to_container_info = rayBoxDist(ro, 1 / rd);
+    float2 ray_to_container_info = rayBoxDist(ro, float3(1, 1, 1) / rd);
     float dst_to_box = ray_to_container_info.x;
     float dst_in_box = ray_to_container_info.y;
     float3 entry = ro + rd * dst_to_box;
     float dst_travelled = 0; // this should be equal to that blue noise approx from cloud9
     float dstLimit = min(depth - dst_to_box, dst_in_box);
     
-    float4 sceneColor = SceneTex[i.xy];
+    float4 sceneColor = SceneTex[id.xy];
     static const int NUM_STEPS = 64;
     float stepSize = dstLimit / NUM_STEPS;
-    float jitter = frac(52.9829189 * frac(.06711056 * float(i.x) + .00583715 * float(i.y))); // blue-noise approximation
+    float jitter = frac(52.9829189 * frac(.06711056 * float(id.x) + .00583715 * float(id.y))); // blue-noise approximation
     float3 stepVec = rd * stepSize;
     float3 rayPos = entry + stepVec * jitter;
     float3 lightDir = normalize(LightPos);
@@ -196,7 +189,7 @@ void cs_5_0(uint3 i : SV_DispatchThreadID)
     float phase_func = lerp(hg(-.3, mu), hg(.3, mu), .7);
     float3 luminance = 0.;
     float3 transmittance = 1.;
-    float3 sunLight = f3(1.) * 64.; // 64. is light strength
+    float3 sunLight = float3(1., 1., 1.) * 64.; // 64. is light strength
     for (int i = 0; i < NUM_STEPS; i++)
     {
         rayPos += stepVec;
@@ -204,7 +197,7 @@ void cs_5_0(uint3 i : SV_DispatchThreadID)
         float distFade = 1. - saturate((length(tosample) - 400.) / 300.);
         float density = sampleDensity(rayPos) * stepSize * distFade;
         float cloudHeight = saturate((rayPos.y - box_min.y) / (box_max.y - box_min.y));
-        float3 ambient = f3(1.) * lerp(0.02, 0.6, cloudHeight);
+        float3 ambient = float3(1., 1., 1.) * lerp(0.02, 0.6, cloudHeight);
 
         if (density > 0.0)
         {
@@ -223,5 +216,5 @@ void cs_5_0(uint3 i : SV_DispatchThreadID)
         }
     }
     float3 final = luminance + sceneColor.rgb * transmittance;
-    SceneTex[i.xy] = final;
+    SceneTex[id.xy] = float4(final, sceneColor.a);
 }

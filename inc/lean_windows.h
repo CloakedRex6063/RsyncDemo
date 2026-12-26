@@ -1,3 +1,4 @@
+#ifndef _DEBUG
 #define NOSYSMETRICS
 #define NOMENUS
 #define NOATOM
@@ -17,5 +18,6 @@
 #define NOPROFILER
 #define NODEFERWINDOWPOS
 #define NOMCX
+#endif
 #define WIN32_LEAN_AND_MEAN
 #include "windows.h"

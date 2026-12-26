@@ -7,6 +7,7 @@
 #include "shaders/cube_shader.h"
 #include "shaders/texquad_shader.h"
 #include "shaders/grass_shader.h"
+#include "shaders/noisetex_shader.h"
 #include "shaders/cloud_shader.h"
 
 static ID3D11Device* device = nullptr;
@@ -26,6 +27,7 @@ static ID3D11PixelShader* quad_ps = nullptr;
 static ID3D11VertexShader* grass_vs = nullptr;
 static ID3D11PixelShader* grass_ps = nullptr;
 static ID3D11ComputeShader* grass_cs = nullptr;
+static ID3D11ComputeShader* cloud_noise_cs = nullptr;
 static ID3D11ComputeShader* cloud_cs = nullptr;
 
 static ID3D11Buffer* constant_buffer = nullptr;
@@ -57,6 +59,8 @@ static ID3D11ShaderResourceView* erosion_srv = nullptr;
 static ID3D11ShaderResourceView* weather_srv = nullptr;
 
 static ID3D11UnorderedAccessView* visible_patches_uav = nullptr;
+static ID3D11UnorderedAccessView* worley_uav = nullptr;
+static ID3D11UnorderedAccessView* erosion_uav = nullptr;
 static ID3D11SamplerState* sampler_state = nullptr;
 static ID3D11BlendState* blend_state = nullptr;
 
@@ -156,18 +160,20 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     static constexpr u32 EROSION_RES = 32;
     static constexpr u32 WEATHER_RES = 512;
     // SMOL_TODO: replace these heap allocs with scratch memory......... (IT ADDS 1.5k BYTES TO EXE WHEN USED FOR FUCKS SAKE)
-    u16* worley_mem = new u16[WORLEY_RES * WORLEY_RES * WORLEY_RES * 4];
-    u16* erosion_mem = new u16[EROSION_RES * EROSION_RES * EROSION_RES * 4];
+    //u16* worley_mem = new u16[WORLEY_RES * WORLEY_RES * WORLEY_RES * 4];
+    //u16* erosion_mem = new u16[EROSION_RES * EROSION_RES * EROSION_RES * 4];
     u16* weather_mem = new u16[WEATHER_RES * WEATHER_RES * 4];
-    GenerateWorley(WORLEY_RES, worley_mem);
-    GenerateErosion(EROSION_RES, erosion_mem);
+    //GenerateWorley(WORLEY_RES, worley_mem);
+    //GenerateErosion(EROSION_RES, erosion_mem);
     GenerateWeather(WEATHER_RES, weather_mem);
-    CreateTexture3D<device, worley_tex3d>(uint3(WORLEY_RES), DXGI_FORMAT_R16G16B16A16_FLOAT, worley_mem);
-    CreateTexture3D<device, erosion_tex3d>(uint3(EROSION_RES), DXGI_FORMAT_R16G16B16A16_FLOAT, erosion_mem);
+    CreateTexture3D<device, worley_tex3d>(uint3(WORLEY_RES), DXGI_FORMAT_R16G16B16A16_FLOAT);
+    CreateTexture3D<device, erosion_tex3d>(uint3(EROSION_RES), DXGI_FORMAT_R16G16B16A16_FLOAT);
     CreateTexture2D<device, weather_tex2d>(int2(WEATHER_RES), DXGI_FORMAT_R16G16B16A16_FLOAT, weather_mem);
     CreateSRV<device, worley_tex3d, worley_srv>();
     CreateSRV<device, erosion_tex3d, erosion_srv>();
     CreateSRV<device, weather_tex2d, weather_srv>();
+    CreateUAV<device, worley_tex3d, worley_uav>();
+    CreateUAV<device, erosion_tex3d, erosion_uav>();
 
     CreateBuffer<device, vbuf, BufferType::Vertex>(s_sphere.vertex_count * sizeof(Vertex), s_sphere.verts);
     CreateBuffer<device, ibuf, BufferType::Index>(s_sphere.index_count * sizeof(u32), s_sphere.indices);
@@ -210,6 +216,13 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     CreatePixelShader<device, grass_ps, g_grass_src>();
     static constexpr D3D_SHADER_MACRO grass_cs_macros[] = { { "CS", "1" }, { nullptr, nullptr } };
     CreateComputeShader<device, grass_cs, g_grass_src, grass_cs_macros>();
+
+    CreateComputeShader<device, cloud_noise_cs, g_noisetex_src>();
+
+    ID3D11UnorderedAccessView* uavs[] = {worley_uav, erosion_uav};
+    context->CSSetUnorderedAccessViews(0, 2, uavs, nullptr);
+    context->CSSetShader(cloud_noise_cs, nullptr, 0);
+    context->Dispatch(4, 4, 4);
 
     CreateComputeShader<device, cloud_cs, g_cloud_src>();
 
@@ -292,7 +305,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         context->DrawIndexedInstancedIndirect(indirect_grass_buffer, 0);
 
         // clouds
-        context->CSSetConstantBuffers(0, 1, &cloud_cbuf);
+        context->CSSetConstantBuffers(1, 1, &cloud_cbuf);
         context->CSSetUnorderedAccessViews(0, 1, &uav, nullptr);
         ID3D11ShaderResourceView* srv_arr[] = {depth_srv, worley_srv, erosion_srv, weather_srv};
         context->CSSetShaderResources(0, 4, srv_arr);
@@ -311,8 +324,8 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         swapchain->Present(1, 0);
     }
     Audio_Destroy();
-    delete[] worley_mem;
-    delete[] erosion_mem; 
+    //delete[] worley_mem;
+    //delete[] erosion_mem; 
     delete[] weather_mem;
     delete[] text_mem;
 }

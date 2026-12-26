@@ -370,9 +370,12 @@ static constexpr float4 g_IdentityR1 = { 0.0f, 1.0f, 0.0f, 0.0f };
 static constexpr float4 g_IdentityR2 = { 0.0f, 0.0f, 1.0f, 0.0f };
 static constexpr float4 g_IdentityR3 = { 0.0f, 0.0f, 0.0f, 1.0f };
 
+// These funcs are from DirectXMath
+u16 ConvertFloatToHalf(float v);
 S_INL constexpr float ConvertToRadians(float fDegrees) noexcept { return fDegrees * (g_PI / 180.0f); }
 S_INL constexpr float ConvertToDegrees(float fRadians) noexcept { return fRadians * (180.0f / g_PI); }
 
+// cam
 struct Camera final {
     float3 Position{ 0.f, 5.f, 40.f };
     static constexpr float Aspect{ 1920.f / 1080.f };  // calculate from screen res!!!!!!!!
@@ -426,10 +429,13 @@ struct Camera final {
     }
 };
 
+S_INL float saturate(float v) {
+	return clamp(v, 0.f, 1.f);
+}
 // stuff for the cloud rendering
 // from: https://github.com/sebh/TileableVolumeNoise/blob/master/TileableVolumeNoise.cpp
 float hash(float n);
 float noise(const float3& x);
 float worley_noise(const float3& p, float cell_count);
 float perlin_tile(const float3& p, float freq);
-float perlin_noise(const float2& p_in, float freq, int octave_count);
+float perlin_noise(const float3& p_in, float freq, int octave_count);

@@ -804,15 +804,50 @@ float perlin_tile(const float3& p, float freq) {
     );
 }
 
-float perlin_noise(const float2& p_in, float freq, int octave_count) {
+float perlin_noise(const float3& p_in, float freq, int octave_count) {
 	static constexpr float octave_freq_factor = 2.f; // SMOL_TODO: tweak this or smth
 	float sum = 0.f, weight_sum = 0.f, weight = .5f;
 	for(int oct = 0; oct < octave_count; oct++) {
-		float val = perlin_tile(float3(p_in * freq, 0.), freq);
+		float val = perlin_tile(p_in * freq, freq);
 		sum += val * weight;
 		weight_sum += weight;
 		weight *= weight;
 		freq *= octave_freq_factor;
 	}
 	return clamp(sum / weight_sum, 0.f, 1.f);
+}
+
+// From DirectXMath
+u16 ConvertFloatToHalf(float v) {
+	u32 Result;
+
+    auto IValue = reinterpret_cast<u32*>(&v)[0];
+    u32 Sign = (IValue & 0x80000000U) >> 16U;
+    IValue = IValue & 0x7FFFFFFFU;      // Hack off the sign
+    if (IValue >= 0x47800000 /*e+16*/)
+    {
+        // The number is too large to be represented as a half. Return infinity or NaN
+        Result = 0x7C00U | ((IValue > 0x7F800000) ? (0x200 | ((IValue >> 13U) & 0x3FFU)) : 0U);
+    }
+    else if (IValue <= 0x33000000U /*e-25*/)
+    {
+        Result = 0;
+    }
+    else if (IValue < 0x38800000U /*e-14*/)
+    {
+        // The number is too small to be represented as a normalized half.
+        // Convert it to a denormalized value.
+        u32 Shift = 125U - (IValue >> 23U);
+        IValue = 0x800000U | (IValue & 0x7FFFFFU);
+        Result = IValue >> (Shift + 1);
+        u32 s = (IValue & ((1U << Shift) - 1)) != 0;
+        Result += (Result | s) & ((IValue >> Shift) & 1U);
+    }
+    else
+    {
+        // Rebias the exponent to represent the value as a normalized half.
+        IValue += 0xC8000000U;
+        Result = ((IValue + 0x0FFFU + ((IValue >> 13U) & 1U)) >> 13U) & 0x7FFFU;
+    }
+    return Result | Sign;
 }

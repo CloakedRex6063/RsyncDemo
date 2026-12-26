@@ -7,6 +7,7 @@
 #include "shaders/cube_shader.h"
 #include "shaders/texquad_shader.h"
 #include "shaders/grass_shader.h"
+#include "shaders/cloud_shader.h"
 
 static ID3D11Device* device = nullptr;
 static ID3D11DeviceContext* context = nullptr;
@@ -25,25 +26,40 @@ static ID3D11PixelShader* quad_ps = nullptr;
 static ID3D11VertexShader* grass_vs = nullptr;
 static ID3D11PixelShader* grass_ps = nullptr;
 static ID3D11ComputeShader* grass_cs = nullptr;
+static ID3D11ComputeShader* cloud_cs = nullptr;
+
 static ID3D11Buffer* constant_buffer = nullptr;
-static ID3D11Buffer* cam_cbuf = nullptr;
-static ID3D11InputLayout* input_layout = nullptr;
-static ID3D11InputLayout* q_input_layout = nullptr;
-static ID3D11RasterizerState* rasterizer_state = nullptr;
-static ID3D11DepthStencilState* depth_stencil_state = nullptr;
+static ID3D11Buffer* cloud_cbuf = nullptr;
 static ID3D11Buffer* vbuf = nullptr;
 static ID3D11Buffer* ibuf = nullptr;
-static ID3D11Texture2D* test_tex2d = nullptr;
-static ID3D11ShaderResourceView* test_srv = nullptr;
 static ID3D11Buffer* quad_vbuf = nullptr;
 static ID3D11Buffer* indirect_grass_buffer = nullptr;
 static ID3D11Buffer* visible_patches_buffer = nullptr;
 static ID3D11Buffer* grass_index_buffer = nullptr;
-static ID3D11UnorderedAccessView* visible_patches_uav = nullptr;
+
+static ID3D11InputLayout* input_layout = nullptr;
+static ID3D11InputLayout* q_input_layout = nullptr;
+
+static ID3D11RasterizerState* rasterizer_state = nullptr;
+static ID3D11DepthStencilState* depth_stencil_state = nullptr;
+
+static ID3D11Texture2D* test_tex2d = nullptr;
+static ID3D11Texture3D* worley_tex3d = nullptr;
+static ID3D11Texture3D* erosion_tex3d = nullptr;
+static ID3D11Texture2D* weather_tex2d = nullptr;
+
+static ID3D11ShaderResourceView* test_srv = nullptr;
 static ID3D11ShaderResourceView* visible_patches_srv = nullptr;
+static ID3D11ShaderResourceView* backbuffer_srv = nullptr;
 static ID3D11ShaderResourceView* depth_srv = nullptr;
+static ID3D11ShaderResourceView* worley_srv = nullptr;
+static ID3D11ShaderResourceView* erosion_srv = nullptr;
+static ID3D11ShaderResourceView* weather_srv = nullptr;
+
+static ID3D11UnorderedAccessView* visible_patches_uav = nullptr;
 static ID3D11SamplerState* sampler_state = nullptr;
 static ID3D11BlendState* blend_state = nullptr;
+
 static Mesh s_sphere;
 static Camera s_camera;
 
@@ -63,17 +79,18 @@ struct ConstantBuffer
     float spacing;
     float width;  
 };
-struct CameraConstantBuffer {
+struct CloudConstantBuffer {
     float4x4 InverseProj;
-    float3 Position; // cam pos
-    float3 Forward; // forward vector or view vector or whatever you wanna call it
-    float NearZ;
-    float FarZ;
+    float4x4 InvView;
+    float3 CamPos;
+    float3 LightPos;
+    float3 BoxMin;
+    float3 BoxMax;
 };
 static ConstantBuffer constant_buffer_data;
-static CameraConstantBuffer cam_constant_buffer_data;
+static CloudConstantBuffer cloud_cbuf_data;
 static_assert(sizeof(ConstantBuffer) % (sizeof(float4))  == 0, "To prevent alignment headaches later");
-static_assert(sizeof(CameraConstantBuffer) % (sizeof(float4))  == 0, "To prevent alignment headaches later");
+static_assert(sizeof(CloudConstantBuffer) % (sizeof(float4))  == 0, "To prevent alignment headaches later");
 
 static float quad_vertices[] = { // x, y, u, v
     -0.5f,  0.5f, 0.f, 0.f,
@@ -122,6 +139,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     swapchain->GetBuffer(0, IID_PPV_ARGS(&backbuffer));
     device->CreateUnorderedAccessView(backbuffer, nullptr, &uav);
     device->CreateRenderTargetView(backbuffer, nullptr, &rtv);
+    CreateSRV<device, backbuffer, backbuffer_srv>();
 
     GenerateMesh(36, 0.15f, float3(-3.f, -3.f, -3.f), torus_sdf, &s_sphere);
 
@@ -134,6 +152,23 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     CreateSRV<device, test_tex2d, test_srv>();
     CreateSamplerState<device, sampler_state>();
 
+    static constexpr u32 WORLEY_RES = 128;
+    static constexpr u32 EROSION_RES = 32;
+    static constexpr u32 WEATHER_RES = 512;
+    // SMOL_TODO: replace these heap allocs with scratch memory......... (IT ADDS 1.5k BYTES TO EXE WHEN USED FOR FUCKS SAKE)
+    u16* worley_mem = new u16[WORLEY_RES * WORLEY_RES * WORLEY_RES * 4];
+    u16* erosion_mem = new u16[EROSION_RES * EROSION_RES * EROSION_RES * 4];
+    u16* weather_mem = new u16[WEATHER_RES * WEATHER_RES * 4];
+    GenerateWorley(WORLEY_RES, worley_mem);
+    GenerateErosion(EROSION_RES, erosion_mem);
+    GenerateWeather(WEATHER_RES, weather_mem);
+    CreateTexture3D<device, worley_tex3d>(uint3(WORLEY_RES), DXGI_FORMAT_R16G16B16A16_FLOAT, worley_mem);
+    CreateTexture3D<device, erosion_tex3d>(uint3(EROSION_RES), DXGI_FORMAT_R16G16B16A16_FLOAT, erosion_mem);
+    CreateTexture2D<device, weather_tex2d>(int2(WEATHER_RES), DXGI_FORMAT_R16G16B16A16_FLOAT, weather_mem);
+    CreateSRV<device, worley_tex3d, worley_srv>();
+    CreateSRV<device, erosion_tex3d, erosion_srv>();
+    CreateSRV<device, weather_tex2d, weather_srv>();
+
     CreateBuffer<device, vbuf, BufferType::Vertex>(s_sphere.vertex_count * sizeof(Vertex), s_sphere.verts);
     CreateBuffer<device, ibuf, BufferType::Index>(s_sphere.index_count * sizeof(u32), s_sphere.indices);
     CreateBuffer<device, quad_vbuf, BufferType::Vertex>(sizeof(quad_vertices), quad_vertices);
@@ -141,7 +176,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     CreateDepthBuffer<device, depth_buffer, dsv, depth_srv, 1920, 1080>();
 
     CreateBuffer<device, constant_buffer, BufferType::Constant>(sizeof(ConstantBuffer));
-    CreateBuffer<device, cam_cbuf, BufferType::Constant>(sizeof(CameraConstantBuffer));
+    CreateBuffer<device, cloud_cbuf, BufferType::Constant>(sizeof(CloudConstantBuffer));
     DrawIndexedIndirectArgs args
     {
         .index_count = blades * blade_index_count,
@@ -176,14 +211,15 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     static constexpr D3D_SHADER_MACRO grass_cs_macros[] = { { "CS", "1" }, { nullptr, nullptr } };
     CreateComputeShader<device, grass_cs, g_grass_src, grass_cs_macros>();
 
+    CreateComputeShader<device, cloud_cs, g_cloud_src>();
+
     CreateRasterizerState<device, rasterizer_state>();
     CreateDepthStencilState<device, depth_stencil_state>();
     CreateBlendState<device, blend_state>();
-
-    cam_constant_buffer_data.NearZ = s_camera.NearZ;
-    cam_constant_buffer_data.FarZ = s_camera.FarZ;
     
     constant_buffer_data.model.SetIdentity();
+    cloud_cbuf_data.BoxMin = float3(-2e3f, -10.f, -2e3f);
+    cloud_cbuf_data.BoxMax = float3(2e3f, 10.f, 2e3f);
 
     while(!GetAsyncKeyState(VK_ESCAPE))
     {
@@ -191,9 +227,10 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
 
         Audio_Update();
 
-        cam_constant_buffer_data.InverseProj = s_camera.GetProjectionMatrix().Inverted();
-        cam_constant_buffer_data.Position = s_camera.Position;
-        cam_constant_buffer_data.Forward = s_camera.GetForward();
+        cloud_cbuf_data.InverseProj = s_camera.GetProjectionMatrix().Inverted();
+        cloud_cbuf_data.InvView = s_camera.GetViewMatrix().Inverted();
+        cloud_cbuf_data.CamPos = s_camera.Position;
+        UpdateConstantBuffer<context, cloud_cbuf>(cloud_cbuf_data);
 
         constant_buffer_data.model = float4x4::Translation(float3(0,1,0));
         constant_buffer_data.view = s_camera.GetViewMatrix();
@@ -210,6 +247,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         context->ClearRenderTargetView(rtv, clear_color);
         context->ClearDepthStencilView(dsv, D3D11_CLEAR_DEPTH, 1.0, 1);
 
+        // meshgen render pass
         context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         static constexpr D3D11_VIEWPORT viewport = { 0, 0, 1920, 1080, 0, 1 };
         context->RSSetViewports(1, &viewport);
@@ -235,6 +273,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         // draw yo shit here
         context->DrawIndexed(s_sphere.index_count, 0, 0);
 
+        // grass pass (but im not a rapper)
         UINT zero = 0;
         context->CSSetUnorderedAccessViews(0, 1, &visible_patches_uav, &zero);
         context->CSSetShader(grass_cs, nullptr, 0);
@@ -252,7 +291,15 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         context->VSSetShaderResources(0, 1, &visible_patches_srv);
         context->DrawIndexedInstancedIndirect(indirect_grass_buffer, 0);
 
-        // Alex I commented this, cause u couldn't see the grass, pls don't kill me lol
+        // clouds
+        context->CSSetConstantBuffers(0, 1, &cloud_cbuf);
+        context->CSSetUnorderedAccessViews(0, 1, &uav, nullptr);
+        ID3D11ShaderResourceView* srv_arr[] = {depth_srv, worley_srv, erosion_srv, weather_srv};
+        context->CSSetShaderResources(0, 4, srv_arr);
+        context->CSSetShader(cloud_cs, nullptr, 0);
+        context->Dispatch(1920 / 8 + 1, 1080 / 8 + 1, 1);
+
+        // text render pass
         context->IASetInputLayout(q_input_layout);
         context->VSSetShader(quad_vs, nullptr, 0);
         context->PSSetShader(quad_ps, nullptr, 0);
@@ -264,5 +311,8 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         swapchain->Present(1, 0);
     }
     Audio_Destroy();
+    delete[] worley_mem;
+    delete[] erosion_mem; 
+    delete[] weather_mem;
     delete[] text_mem;
 }

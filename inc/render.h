@@ -202,7 +202,7 @@ namespace TCC
 	}
 
 	template<auto& device, auto& texture2d>
-	void CreateTexture2D(int2 res, DXGI_FORMAT format, const void* texture_data) {
+	void CreateTexture2D(const int2& res, DXGI_FORMAT format, const void* texture_data) {
 		D3D11_TEXTURE2D_DESC desc
 		{
 			.Width = (u32)res.x,
@@ -215,22 +215,23 @@ namespace TCC
 			.BindFlags = D3D11_BIND_SHADER_RESOURCE,
 		};
 		D3D11_SUBRESOURCE_DATA subresource;
-		subresource.SysMemPitch = res.x * 4;
+		subresource.SysMemPitch = format == DXGI_FORMAT_R16G16B16A16_FLOAT ? res.x * 8 : res.x * 4;
 		subresource.pSysMem = texture_data;
 
 		device->CreateTexture2D(&desc, &subresource, &texture2d);
 	}
 
 	template<auto& device, auto& texture3d>
-	void CreateTexture3D(uint3 res, DXGI_FORMAT format, const void* texture_data) {
+	void CreateTexture3D(const uint3& res, DXGI_FORMAT format, const void* texture_data) {
 		D3D11_TEXTURE3D_DESC desc { 
-			DXGI_FORMAT_R16G16B16A16_FLOAT,
+			format,
 			D3D11_USAGE_DEFAULT,
 			D3D11_BIND_UNORDERED_ACCESS | D3D11_BIND_SHADER_RESOURCE
 		};
 
 		D3D11_SUBRESOURCE_DATA subresource;
-		subresource.SysMemPitch = res.x * 16;
+		subresource.SysMemPitch = res.x * 8;
+		subresource.SysMemSlicePitch = res.x * res.y * 8;
 		subresource.pSysMem = texture_data;
 		
 		device->CreateTexture3D(&desc, &subresource, &texture3d);

@@ -720,3 +720,99 @@ bool float4x4::operator !=( const float4x4& mat ) const
 float3 Camera::GetForward() const {
     return normalize( float3( (float)cos( Pitch ) * (float)sin( Yaw ), (float)sin( Pitch ), (float)cos( Pitch ) * (float)cos( Yaw ) ) );
 }
+
+float3 floor3(const float3& v) {
+	return {
+		(float)floor(double(v.x)),
+		(float)floor(double(v.y)),
+		(float)floor(double(v.z))
+	};
+}
+
+float3 fmod3(const float3& v, float y) {
+	return {
+		(float)fmod(double(v.x), double(y)),
+		(float)fmod(double(v.y), double(y)),
+		(float)fmod(double(v.z), double(y)),
+	};
+}
+
+float hash(float n) {
+	float sin_thing = (float)sin(double(n + 1.951f));
+	return frac(sin_thing * 43758.5453f);
+}
+
+float noise(const float3& x) {
+	float3 p = floor3(x);
+	float3 f = frac(x);
+
+	f = f * f * (float3(3.f) - float3(2.f) * f);
+	float n = p.x + p.y * 57.0f + 113.0f * p.z;
+	return lerp(
+		lerp(
+			lerp(hash(n + 0.0f), hash(n + 1.0f), f.x),
+			lerp(hash(n + 57.0f), hash(n + 58.0f), f.x),
+			f.y),
+		lerp(
+			lerp(hash(n + 113.0f), hash(n + 114.0f), f.x),
+			lerp(hash(n + 170.0f), hash(n + 171.0f), f.x),
+			f.y),
+		f.z);
+}
+
+float worley_noise(const float3& p, float cell_count) {
+	const float3 p_cell = p * cell_count;
+	const float3 floor_p_cell = floor3(p_cell);
+	float d = 1.0e10;
+	for (int xo = -1; xo <= 1; xo++)
+	{
+		for (int yo = -1; yo <= 1; yo++)
+		{
+			for (int zo = -1; zo <= 1; zo++)
+			{
+				float3 tp = floor_p_cell + float3(xo, yo, zo);
+
+				tp = p_cell - tp - noise(fmod3(tp, cell_count / 1));
+
+				d = minf(d, dot(tp, tp));
+			}
+		}
+	}
+	d = minf(d, 1.0f);
+	d = maxf(d, 0.0f);
+	return d;
+}
+
+// from my own shit https://github.com/lexULL/cloud9/blob/0a6edc4a9f0cf5c3c0ce5a9a40617cd463d054cc/shaders/worley-texture3d.hlsl#L54
+// although probably @stdlynn helped me with that (i dont remember anymore) so credits to her anyway
+float perlin_tile(const float3& p, float freq) {
+	float3 pee = fmod3(floor3(p), freq);
+	float3 poo = frac(pee);
+	float3 f = fade(poo);
+	float n000 = noise(pee + float3(0,0,0));
+    float n100 = noise(fmod3(pee + float3(1,0,0), freq));
+    float n010 = noise(fmod3(pee + float3(0,1,0), freq));
+    float n110 = noise(fmod3(pee + float3(1,1,0), freq));
+    float n001 = noise(fmod3(pee + float3(0,0,1), freq));
+    float n101 = noise(fmod3(pee + float3(1,0,1), freq));
+    float n011 = noise(fmod3(pee + float3(0,1,1), freq));
+    float n111 = noise(fmod3(pee + float3(1,1,1), freq));
+	return lerp(
+        lerp(lerp(n000,n100,f.x), lerp(n010,n110,f.x), f.y),
+        lerp(lerp(n001,n101,f.x), lerp(n011,n111,f.x), f.y),
+        f.z
+    );
+}
+
+float perlin_noise(const float2& p_in, float freq, int octave_count) {
+	static constexpr float octave_freq_factor = 2.f; // SMOL_TODO: tweak this or smth
+	float sum = 0.f, weight_sum = 0.f, weight = .5f;
+	for(int oct = 0; oct < octave_count; oct++) {
+		float val = perlin_tile(float3(p_in * freq, 0.), freq);
+		sum += val * weight;
+		weight_sum += weight;
+		weight *= weight;
+		freq *= octave_freq_factor;
+	}
+	return clamp(sum / weight_sum, 0.f, 1.f);
+}

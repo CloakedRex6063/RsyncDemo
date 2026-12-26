@@ -1,6 +1,6 @@
 #include "texture.h"
 #include "lean_windows.h"
-#include <wingdi.h>
+#include "wingdi.h"
 
 // Credits: https://github.com/ConspiracyHu/apEx-public/blob/main/apEx/Phoenix/Texgen.cpp#L191
 

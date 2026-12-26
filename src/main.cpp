@@ -26,6 +26,7 @@ static ID3D11VertexShader* grass_vs = nullptr;
 static ID3D11PixelShader* grass_ps = nullptr;
 static ID3D11ComputeShader* grass_cs = nullptr;
 static ID3D11Buffer* constant_buffer = nullptr;
+static ID3D11Buffer* cam_cbuf = nullptr;
 static ID3D11InputLayout* input_layout = nullptr;
 static ID3D11InputLayout* q_input_layout = nullptr;
 static ID3D11RasterizerState* rasterizer_state = nullptr;
@@ -40,6 +41,7 @@ static ID3D11Buffer* visible_patches_buffer = nullptr;
 static ID3D11Buffer* grass_index_buffer = nullptr;
 static ID3D11UnorderedAccessView* visible_patches_uav = nullptr;
 static ID3D11ShaderResourceView* visible_patches_srv = nullptr;
+static ID3D11ShaderResourceView* depth_srv = nullptr;
 static ID3D11SamplerState* sampler_state = nullptr;
 static ID3D11BlendState* blend_state = nullptr;
 static Mesh s_sphere;
@@ -61,8 +63,17 @@ struct ConstantBuffer
     float spacing;
     float width;  
 };
+struct CameraConstantBuffer {
+    float4x4 InverseProj;
+    float3 Position; // cam pos
+    float3 Forward; // forward vector or view vector or whatever you wanna call it
+    float NearZ;
+    float FarZ;
+};
 static ConstantBuffer constant_buffer_data;
+static CameraConstantBuffer cam_constant_buffer_data;
 static_assert(sizeof(ConstantBuffer) % (sizeof(float4))  == 0, "To prevent alignment headaches later");
+static_assert(sizeof(CameraConstantBuffer) % (sizeof(float4))  == 0, "To prevent alignment headaches later");
 
 static float quad_vertices[] = { // x, y, u, v
     -0.5f,  0.5f, 0.f, 0.f,
@@ -127,9 +138,10 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     CreateBuffer<device, ibuf, BufferType::Index>(s_sphere.index_count * sizeof(u32), s_sphere.indices);
     CreateBuffer<device, quad_vbuf, BufferType::Vertex>(sizeof(quad_vertices), quad_vertices);
 
-    CreateDepthBuffer<device, depth_buffer, dsv, 1920, 1080>();
+    CreateDepthBuffer<device, depth_buffer, dsv, depth_srv, 1920, 1080>();
 
     CreateBuffer<device, constant_buffer, BufferType::Constant>(sizeof(ConstantBuffer));
+    CreateBuffer<device, cam_cbuf, BufferType::Constant>(sizeof(CameraConstantBuffer));
     DrawIndexedIndirectArgs args
     {
         .index_count = blades * blade_index_count,
@@ -168,6 +180,9 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     CreateDepthStencilState<device, depth_stencil_state>();
     CreateBlendState<device, blend_state>();
 
+    cam_constant_buffer_data.NearZ = s_camera.NearZ;
+    cam_constant_buffer_data.FarZ = s_camera.FarZ;
+    
     constant_buffer_data.model.SetIdentity();
 
     while(!GetAsyncKeyState(VK_ESCAPE))
@@ -175,6 +190,10 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         PeekMessageA(0, 0, 0, 0, PM_REMOVE);  
 
         Audio_Update();
+
+        cam_constant_buffer_data.InverseProj = s_camera.GetProjectionMatrix().Inverted();
+        cam_constant_buffer_data.Position = s_camera.Position;
+        cam_constant_buffer_data.Forward = s_camera.GetForward();
 
         constant_buffer_data.model = float4x4::Translation(float3(0,1,0));
         constant_buffer_data.view = s_camera.GetViewMatrix();

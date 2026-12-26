@@ -78,7 +78,7 @@ namespace TCC
 		D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, 0, 0, D3D11_SDK_VERSION, &swapchain_desc, &swapchain, &device, nullptr, &context);
 	}
 
-	template<auto& device, auto& texture, auto& dsv, unsigned width, unsigned height>
+	template<auto& device, auto& texture, auto& dsv, auto& srv, unsigned width, unsigned height>
 	void CreateDepthBuffer()
 	{
 		static D3D11_TEXTURE2D_DESC depth_desc
@@ -87,13 +87,21 @@ namespace TCC
 			.Height = height,
 			.MipLevels = 1,
 			.ArraySize = 1,
-			.Format = DXGI_FORMAT_D32_FLOAT,
+			.Format = DXGI_FORMAT_R32_TYPELESS,
 			.SampleDesc = {1, 0},
 			.Usage = D3D11_USAGE_DEFAULT,
-			.BindFlags = D3D11_BIND_DEPTH_STENCIL,
+			.BindFlags = D3D11_BIND_DEPTH_STENCIL | D3D11_BIND_SHADER_RESOURCE,
 		};
 		device->CreateTexture2D(&depth_desc, nullptr, &texture);
-		device->CreateDepthStencilView(texture, nullptr, &dsv);
+		static D3D11_DEPTH_STENCIL_VIEW_DESC dsv_desc{};
+		dsv_desc.Format = DXGI_FORMAT_D32_FLOAT;
+		dsv_desc.ViewDimension = D3D11_DSV_DIMENSION_TEXTURE2D;
+		device->CreateDepthStencilView(texture, &dsv_desc, &dsv);
+		static D3D11_SHADER_RESOURCE_VIEW_DESC srv_desc{};
+		srv_desc.Format = DXGI_FORMAT_R32_FLOAT;
+		srv_desc.ViewDimension = D3D11_SRV_DIMENSION_TEXTURE2D;
+		srv_desc.Texture2D.MipLevels = 1;
+		device->CreateShaderResourceView(texture, &srv_desc, &srv);
 	}
 
 	template<auto& device, auto& shader, auto& src, const D3D_SHADER_MACRO* macros = nullptr>
@@ -211,6 +219,21 @@ namespace TCC
 		subresource.pSysMem = texture_data;
 
 		device->CreateTexture2D(&desc, &subresource, &texture2d);
+	}
+
+	template<auto& device, auto& texture3d>
+	void CreateTexture3D(uint3 res, DXGI_FORMAT format, const void* texture_data) {
+		D3D11_TEXTURE3D_DESC desc { 
+			DXGI_FORMAT_R16G16B16A16_FLOAT,
+			D3D11_USAGE_DEFAULT,
+			D3D11_BIND_UNORDERED_ACCESS | D3D11_BIND_SHADER_RESOURCE
+		};
+
+		D3D11_SUBRESOURCE_DATA subresource;
+		subresource.SysMemPitch = res.x * 16;
+		subresource.pSysMem = texture_data;
+		
+		device->CreateTexture3D(&desc, &subresource, &texture3d);
 	}
 
 	template <auto& device, auto& resource, auto& srv>

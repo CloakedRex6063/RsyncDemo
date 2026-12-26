@@ -26,6 +26,13 @@ struct int2 {
 	int x, y; 
 };
 
+struct uint3 { 
+	uint3() = default;
+	constexpr uint3( const u32 a, const u32 b, const u32 c ) : x( a ), y( b ), z( c ) {}
+	constexpr uint3( const u32 a ) : x( a ), y( a ), z ( a ) {}
+	u32 x, y, z; 
+};
+
 struct float2 { 
 	constexpr float2() : x{0.0f}, y{0.0f}{}
 	constexpr float2( const float a, const float b ) : x( a ), y( b ) {}
@@ -53,6 +60,7 @@ struct float3 {
 	constexpr float3() : x{0.0f}, y{0.0f}, z{0.0f} {}
 	constexpr float3( const float a, const float b, const float c ) : x{ a }, y{ b }, z{ c } {}
 	constexpr float3( const float a ) : x{ a }, y{ a }, z{ a } {}
+	constexpr float3(const float2 a, const float b) : x{a.x}, y{a.y}, z{b} {}
 	constexpr float3( const float4 a ) : x{ a.x }, y{ a.y }, z{ a.z } {}
 	float2 xx() { return float2(x, x); }
 	float2 yy() { return float2(y, y); }
@@ -295,6 +303,12 @@ S_INL float4 operator/(const float4& a, const float4& b) {
 	return { a.x / b.x, a.y / b.y, a.z / b.z, a.w / b.w };
 }
 
+// TODO: fmod3
+float3 floor3(const float3& v);
+float3 fmod3(const float3& v, float y);
+S_INL float3 fade(float3 t) { return t*t*t*(t*(t*6.f-15.f)+10.f); }
+S_INL float frac(float f) { return f - (long)f; }
+S_INL float3 frac(const float3& v) { return {frac(v.x), frac(v.y), frac(v.z)}; }
 S_INL float fabs(float f) { return f < 0 ? -f : f; }
 S_INL float minf( const float a, const float b ) { return a < b ? a : b; }
 S_INL float maxf( const float a, const float b ) { return a > b ? a : b; }
@@ -320,20 +334,23 @@ S_INL float2 clamp(const float2& v, const float2& a, const float2& b) { return {
 S_INL float3 clamp(const float3& v, float a, float b) { return { clamp(v.x,a,b), clamp(v.y, a, b), clamp(v.z, a, b) }; }
 S_INL float3 clamp(const float3& v, const float3& a, const float3& b) { return { clamp(v.x, a.x, b.x), clamp(v.y, a.y, b.y), clamp(v.z, a.z, b.z) }; }
 S_INL float lerp(const float a, const float b, const float t) { return a + t * (b-a); }
-inline float2 lerp( const float2& a, const float2& b, float t ) { return a + t * (b - a); }
-inline float3 lerp( const float3& a, const float3& b, float t ) { return a + t * (b - a); }
-inline float4 lerp( const float4& a, const float4& b, float t ) { return a + t * (b - a); }
-inline float smoothstep( const float a, const float b, const float x )
+S_INL float2 lerp( const float2& a, const float2& b, float t ) { return a + t * (b - a); }
+S_INL float3 lerp( const float3& a, const float3& b, float t ) { return a + t * (b - a); }
+S_INL float4 lerp( const float4& a, const float4& b, float t ) { return a + t * (b - a); }
+S_INL float remap(float v, float oMin, float oMax, float nMin, float nMax) {
+	return nMin+((v-oMin)/(oMax-oMin)*(nMax-nMin));
+}
+S_INL float smoothstep( const float a, const float b, const float x )
 {
 	const float y = clamp( (x - a) / (b - a), 0.0f, 1.0f );
 	return (y * y * (3.0f - (2.0f * y)));
 }
-inline float2 smoothstep( const float2 a, const float2 b, const float2 x )
+S_INL float2 smoothstep( const float2 a, const float2 b, const float2 x )
 {
 	const float2 y = clamp( (x - a) / (b - a), 0.0f, 1.0f );
 	return (y * y * float2(3.0f) - float2(2.0f) * y);
 }
-inline float3 smoothstep( const float3 a, const float3 b, const float3 x )
+S_INL float3 smoothstep( const float3 a, const float3 b, const float3 x )
 {
 	const float3 y = clamp( (x - a) / (b - a), 0.0f, 1.0f );
 	return (y * y * (float3(3.0f) - (float3(2.0f) * y)));
@@ -353,8 +370,8 @@ static constexpr float4 g_IdentityR1 = { 0.0f, 1.0f, 0.0f, 0.0f };
 static constexpr float4 g_IdentityR2 = { 0.0f, 0.0f, 1.0f, 0.0f };
 static constexpr float4 g_IdentityR3 = { 0.0f, 0.0f, 0.0f, 1.0f };
 
-inline constexpr float ConvertToRadians(float fDegrees) noexcept { return fDegrees * (g_PI / 180.0f); }
-inline constexpr float ConvertToDegrees(float fRadians) noexcept { return fRadians * (180.0f / g_PI); }
+S_INL constexpr float ConvertToRadians(float fDegrees) noexcept { return fDegrees * (g_PI / 180.0f); }
+S_INL constexpr float ConvertToDegrees(float fRadians) noexcept { return fRadians * (180.0f / g_PI); }
 
 struct Camera final {
     float3 Position{ 0.f, 5.f, 40.f };
@@ -408,3 +425,11 @@ struct Camera final {
         ClampPitch();
     }
 };
+
+// stuff for the cloud rendering
+// from: https://github.com/sebh/TileableVolumeNoise/blob/master/TileableVolumeNoise.cpp
+float hash(float n);
+float noise(const float3& x);
+float worley_noise(const float3& p, float cell_count);
+float perlin_tile(const float3& p, float freq);
+float perlin_noise(const float2& p_in, float freq, int octave_count);

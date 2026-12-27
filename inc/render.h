@@ -172,10 +172,10 @@ namespace TCC
 	}
 
 	template<auto& device, auto& shader, auto& src>
-	void CreateVertexShader()
+	void CreateVertexShader(const D3D_SHADER_MACRO* macros = nullptr)
 	{
 		ID3DBlob* blob;
-		D3DCompile(src, sizeof(src) - 1, nullptr, nullptr, nullptr, "vs_main", "vs_5_0", 0, 0, &blob, nullptr);
+		D3DCompile(src, sizeof(src) - 1, nullptr, macros, nullptr, "vs_main", "vs_5_0", 0, 0, &blob, nullptr);
 		device->CreateVertexShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &shader);
 	}
 

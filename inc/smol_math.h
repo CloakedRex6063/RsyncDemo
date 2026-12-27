@@ -312,8 +312,8 @@ S_INL float3 frac(const float3& v) { return {frac(v.x), frac(v.y), frac(v.z)}; }
 S_INL float fabs(float f) { return f < 0 ? -f : f; }
 S_INL float minf( const float a, const float b ) { return a < b ? a : b; }
 S_INL float maxf( const float a, const float b ) { return a > b ? a : b; }
-S_INL float sqrt_float(const float x);
-S_INL float rsqrtf(const float x);
+float sqrt_float(const float x);
+float rsqrtf(const float x);
 S_INL float dot(const float2& a, const float2& b) { return a.x * b.x + a.y * b.y; }
 S_INL float dot(const float3& a, const float3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 S_INL float dot(const float4& a, const float4& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
@@ -377,7 +377,7 @@ S_INL constexpr float ConvertToDegrees(float fRadians) noexcept { return fRadian
 
 // cam
 struct Camera final {
-    float3 Position{ 0.f, 5.f, 20.f };
+    float3 Position{ 0.f, 5.f, 100.f };
     static constexpr float Aspect{ 1920.f / 1080.f };  // calculate from screen res!!!!!!!!
     float Yaw{ 0.0f };                // radians
     float Pitch{ 0.0f };              // radians
@@ -403,7 +403,7 @@ struct Camera final {
     [[nodiscard]] float4x4 GetViewMatrix() const {
 		float4x4 m;
 		m.SetIdentity();
-		m.SetLookAtRH(Position, GetForward(), g_IdentityR1);
+		m.SetLookAtRH(Position, Position + GetForward(), g_IdentityR1);
         return m;
     }
 

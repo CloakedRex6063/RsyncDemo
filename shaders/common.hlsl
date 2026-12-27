@@ -5,14 +5,50 @@ cbuffer ConstantBuffer : register(b0)
     row_major float4x4 proj;
 
     float height;
-    float wind_speed;
-    float wind_strength;
-    float radius;
-    
+    float width;
+    float spacing;
+    float time;
+
     float grid_x;
     float grid_y;
-    float spacing;
-    float width;  
+    float thinning_distance;
+    float far_blade_distance;
+
+    float3 camera_position;
+    uint blade_chunk;
+
+    uint max_blades;
+    uint min_blades;
+    float wind_speed;
+    float wind_strength;
+}
+
+struct Box
+{
+    float3 center;
+    float3 extents;
+    float padding;
+};
+
+bool IsBoxInsidePlane(Box box, float4 plane)
+{
+    float reach = dot(abs(plane.xyz), box.extents) + length(plane.xz) * box.padding;
+    return dot(plane.xyz, box.center) + plane.w >= -reach;
+}
+
+bool IsBoxInFrustum(Box box, float4x4 view_projection)
+{
+    float4 row0 = view_projection[0];
+    float4 row1 = view_projection[1];
+    float4 row2 = view_projection[2];
+    float4 row3 = view_projection[3];
+
+    if (!IsBoxInsidePlane(box, row3 + row0)) return false;
+    if (!IsBoxInsidePlane(box, row3 - row0)) return false;
+    if (!IsBoxInsidePlane(box, row3 + row1)) return false;
+    if (!IsBoxInsidePlane(box, row3 - row1)) return false;
+    if (!IsBoxInsidePlane(box, row2)) return false;
+    return IsBoxInsidePlane(box, row3 - row2);
 }
 
 float Hash(uint seed)

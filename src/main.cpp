@@ -89,10 +89,10 @@ struct ConstantBuffer
 struct CloudConstantBuffer {
     float4x4 InverseProj;
     float4x4 InvView;
-    float3 CamPos;
-    float3 LightPos;
-    float3 BoxMin;
-    float3 BoxMax;
+    float3 CamPos;   float _p0;
+    float3 LightPos; float _p1;
+    float3 BoxMin;   float _p2;
+    float3 BoxMax;   float _p3;
 };
 static ConstantBuffer constant_buffer_data;
 static CloudConstantBuffer cloud_cbuf_data;
@@ -242,9 +242,12 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     CreateDepthStencilState<device, depth_stencil_state>();
     CreateBlendState<device, blend_state>();
     
+    s_camera.Rotate(0.f, 20.f);
+
     constant_buffer_data.model.SetIdentity();
-    cloud_cbuf_data.BoxMin = float3(-2e3f, -100.f, -2e3f);
-    cloud_cbuf_data.BoxMax = float3(2e3f, 100.f, 2e3f);
+    cloud_cbuf_data.BoxMin = float3(-2e3f, 50.f, -2e3f);
+    cloud_cbuf_data.BoxMax = float3( 2e3f, 70.f, 2e3f);
+    cloud_cbuf_data.LightPos = float3(0.6f, .45f, 0.3f);
 
     while(!GetAsyncKeyState(VK_ESCAPE))
     {
@@ -321,6 +324,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         context->CSSetUnorderedAccessViews(0, 1, &uav, nullptr);
         ID3D11ShaderResourceView* srv_arr[] = {depth_srv, worley_srv, erosion_srv, weather_srv};
         context->CSSetShaderResources(0, 4, srv_arr);
+        context->CSSetSamplers(0, 1, &sampler_state);
         context->CSSetShader(cloud_cs, nullptr, 0);
         context->Dispatch(1920 / 8 + 1, 1080 / 8 + 1, 1);
         ID3D11ShaderResourceView* view = nullptr;

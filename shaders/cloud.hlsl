@@ -18,7 +18,7 @@ SamplerState smp;
 static const float3 sigmaS = float3(.5,.5,.5); // scattering coefficient
 static const float3 sigmaA = float3(.05, .05, .05); // absorption coefficient
 static const float3 sigmaE = max(sigmaS + sigmaA, float3(1e-6, 1e-6, 1e-6)); // extinction coefficient
-static const float3 tileSize = float3(90., 150., 240.); // bigger = fewer, larger clouds
+static const float3 tileSize = float3(90., 90., 90.); // bigger = fewer, larger clouds
 
 // Camera space matches OpenGL convention where cam forward is -z. In unity forward is positive z.
 // (https://docs.unity3d.com/ScriptReference/Camera-cameraToWorldMatrix.html)
@@ -56,8 +56,9 @@ float remap(float v, float lo, float hi, float newLo, float newHi)
 // https://www.guerrilla-games.com/read/the-real-time-volumetric-cloudscapes-of-horizon-zero-dawn
 float sampleDensity(float3 p)
 {
+    // return 0.5;
     // sample weather texture - .r = coverage, .g = cloud type (0=stratus, 1=cumulus)
-    float2 weatherUV = p.xz / 600.; // 600. = hard-coded value that I played with for too long to try to get better looking results
+    float2 weatherUV = p.xz / 180.; // 600. = hard-coded value that I played with for too long to try to get better looking results
     float4 weatherSample = wth.SampleLevel(smp, weatherUV, 0);
     float coverage = weatherSample.r;
     float cloudType = weatherSample.g;
@@ -117,8 +118,8 @@ float sampleDensity(float3 p)
     // bottom: inverted = stringy wisps, top: normal = rounded tops
     erosionFBM = lerp(erosionFBM, 1. - erosionFBM, saturate(cloudMap2h * 5.));
 
-    // apply erosion: erodes cloud edges, .2 controls strength
-    static const float EROSION_STRENGTH = .2;
+    // apply erosion: erodes cloud edges
+    static const float EROSION_STRENGTH = .3;
     float cloudMapOut = saturate(remap(cloudMap, erosionFBM * EROSION_STRENGTH, 1., 0., 1.));
 
     return .99 * cloudMapOut;
@@ -141,17 +142,17 @@ float3 multipleOctaves(float extinction, float mu, float stepL)
 
 // separate ray-marching loop towards the sun to accumulate lighting samples
 // inspired by Sebastian Lague's implementation from "Coding Adventure: Clouds" (https://www.youtube.com/watch?v=4QOcCGI6xOU)
-float lightmarch(float3 p, float mu)
+float lightmarch(float3 p, float mu, float jitter)
 {
     static const int NUM_LIGHT_SAMPLES = 8;
     float3 dirToLight = normalize(LightPos);
-    float2 lightDist = rayBoxDist(p, 1 / dirToLight);
-    float stepSize = lightDist.y / float(NUM_LIGHT_SAMPLES);
+    float stepSize = rayBoxDist(p, 1 / dirToLight).y / NUM_LIGHT_SAMPLES;
     float totalDensity = 0.;
+    p += dirToLight * stepSize * (jitter - 1.);
     for (int i = 0; i < NUM_LIGHT_SAMPLES; i++)
     {
         p += dirToLight * stepSize;
-        totalDensity += max(0., sampleDensity(p) * stepSize);
+        totalDensity += sampleDensity(p) * stepSize;
     }
     float3 beersLaw = multipleOctaves(totalDensity, mu, stepSize);
     float3 powder = 2. * (1. - exp(-totalDensity * 2. * sigmaE));
@@ -161,35 +162,37 @@ float lightmarch(float3 p, float mu)
 [numthreads(8,8,1)]
 void cs_main(uint3 id : SV_DispatchThreadID)
 {
-    float2 uv = float2(id.xy) / float2(1920., 1080.) -.5;
-    uv /= float2(.5625, 1.); // .5625 = 1080./1920.
-    uv.y = -uv.y; // I don't know why the y axis was flipped :?
-    float3 viewVector = mul(InvProj, float4(uv * 2 - 1, 0, -1));
-    viewVector = mul(InvView, float4(viewVector, 0));
+    if (id.x >= 1920 || id.y >= 1080)
+        return;
+    float2 uv = (float2(id.xy) + 0.5) / float2(1920., 1080.);
+    float2 ndc = uv * 2.0 - 1.0;
+    ndc.y = -ndc.y;
+    float4 viewPos = mul(float4(ndc, 1.0, 1.0), InvProj);
+    viewPos.xyz /= viewPos.w; 
+    float3 viewRay = normalize(viewPos.xyz);
     float3 ro = CamPos;
-    float vl = length(viewVector);
-    float3 rd = viewVector / float3(vl, vl, vl);
+    float3 rd = normalize(mul(float4(viewRay, 0.0), InvView).xyz);
     float nl_depth = DepthTex.SampleLevel(smp, uv, 0);
     float depth = .1 * 1000. / (1000. - nl_depth * (1000. - .1));
-    float2 ray_to_container_info = rayBoxDist(ro, float3(1, 1, 1) / rd);
+    float2 ray_to_container_info = rayBoxDist(ro, 1 / rd);
     float dst_to_box = ray_to_container_info.x;
     float dst_in_box = ray_to_container_info.y;
     float3 entry = ro + rd * dst_to_box;
     float dst_travelled = 0; // this should be equal to that blue noise approx from cloud9
-    float dstLimit = min(depth - dst_to_box, dst_in_box);
+    float dstLimit = max(0., min(min(depth - dst_to_box, dst_in_box), 700. - dst_to_box));
     
     float4 sceneColor = SceneTex[id.xy];
     static const int NUM_STEPS = 64;
     float stepSize = dstLimit / NUM_STEPS;
-    float jitter = frac(52.9829189 * frac(.06711056 * float(id.x) + .00583715 * float(id.y))); // blue-noise approximation
     float3 stepVec = rd * stepSize;
+    float jitter = frac(52.9829189 * frac(.06711056 * float(id.x) + .00583715 * float(id.y)));
     float3 rayPos = entry + stepVec * jitter;
     float3 lightDir = normalize(LightPos);
     float mu = dot(rd, lightDir);
     float phase_func = lerp(hg(-.3, mu), hg(.3, mu), .7);
     float3 luminance = 0.;
     float3 transmittance = 1.;
-    float3 sunLight = float3(1., 1., 1.) * 64.; // 64. is light strength
+    float3 sunLight = float3(1., 1., 1.) * 128.; // 64. is light strength
     for (int i = 0; i < NUM_STEPS; i++)
     {
         rayPos += stepVec;
@@ -197,12 +200,12 @@ void cs_main(uint3 id : SV_DispatchThreadID)
         float distFade = 1. - saturate((length(tosample) - 400.) / 300.);
         float density = sampleDensity(rayPos) * stepSize * distFade;
         float cloudHeight = saturate((rayPos.y - box_min.y) / (box_max.y - box_min.y));
-        float3 ambient = float3(1., 1., 1.) * lerp(0.02, 0.6, cloudHeight);
+        float3 ambient = float3(1., 1., 1.) * lerp(0.15, 0.8, cloudHeight);
 
         if (density > 0.0)
         {
             float3 sampleSigmaE = sigmaE * density;
-            float3 luminanceSample = 0.1 * ambient + sunLight * phase_func * lightmarch(rayPos, mu);
+            float3 luminanceSample = 0.1 * ambient + sunLight * phase_func * lightmarch(rayPos, mu, jitter);
             luminanceSample *= sigmaS * density;
             float3 sampleTransmittance = exp(-sampleSigmaE);
             luminance += transmittance * (luminanceSample - luminanceSample * sampleTransmittance) / max(sampleSigmaE, 1e-6);

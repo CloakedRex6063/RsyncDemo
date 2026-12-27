@@ -87,7 +87,7 @@ float perlin(float3 p, float freq, int octaveCount)
         float val = perlinTile(p * freq, freq);
         sum += val * weight;
         weightSum += weight;
-        weight *= weight;
+        weight *= .5;
         freq *= octaveFrequencyFactor;
     }
     // float noise = (sum / weightSum) * .5 + .5;

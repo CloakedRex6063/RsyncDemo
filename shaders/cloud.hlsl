@@ -1,3 +1,6 @@
+// CREDITS TO https://github.com/SebLague/Clouds/blob/master/Assets/Scripts/Clouds/Shaders/Clouds.shader !!!!
+// (and also some stuff is combined with my broken bullshit from https://github.com/lexULL/cloud9/)
+// ((WHICH ATTEMPTS TO TAKE STUFF FROM SEBASTIAN HILLAIRE'S PRESENTATION WHICH I GOT FROM A SHADERTOY IMPLEMENTATION..))
 cbuffer CloudCBuf : register(b1)
 {
     row_major float4x4 InvProj;
@@ -15,15 +18,30 @@ Texture2D<float4> wth;
 RWTexture2D<float4> SceneTex;
 SamplerState smp;
 
+// SMOL_TODO: move the important tweakable shit here to cbuf
 static const float3 sigmaS = float3(.5,.5,.5); // scattering coefficient
 static const float3 sigmaA = float3(.05, .05, .05); // absorption coefficient
 static const float3 sigmaE = max(sigmaS + sigmaA, float3(1e-6, 1e-6, 1e-6)); // extinction coefficient
-static const float3 tileSize = float3(90., 90., 90.); // bigger = fewer, larger clouds
+static const float SHAPE_SCALE = 1. / 200.; // base noise, bigger div give bigger clouds
+static const float EROSION_SCALE = 1. / 90.; // detail noise
+static const float WEATHER_SCALE = 1. / 512.; // size of cloudscapes and their gaps
+static const float COVERAGE_MIN = .3; // below this weather.r = clear sky
+static const float EROSION_STRENGTH = .35; // how much detail eats the edges nom nom
+static const float DENSITY_MULT = .5; // cloud thickness
+static const float STEP = 6.;
+static const int MAX_STEPS = 64;
+static const int LIGHT_STEPS = 8;
+static const float OFFSET_STRENGTH = 1.; // 0 = banding 1 = noisy
+static const float MAX_DIST = 900.; 
+static const float FADE_START = 550.; // distance fade begins
+static const float ABSORB_VIEW = 1.; // how opaque clouds look
+static const float ABSORB_SUN = .3; // how dark shadowed parts get
+static const float SUN_INTENSITY = 6.;
+static const float3 SUN_COLOR = float3(1., .95, .85);
+static const float3 AMBIENT_COLOR = float3(.45, .55, .7);
+static const float PHASE_BASE = .4; // keeps clouds lit when looking away from sun
+static const float PHASE_MULT = 1.; // strength of "silver lining" (as sebastian lague describes it :D) toward the sun
 
-// Camera space matches OpenGL convention where cam forward is -z. In unity forward is positive z.
-// (https://docs.unity3d.com/ScriptReference/Camera-cameraToWorldMatrix.html)
-//float3 viewVector = mul(unity_CameraInvProjection, float4(v.uv * 2 - 1, 0, -1));
-//output.viewVector = mul(unity_CameraToWorld, float4(viewVector,0));
 float2 rayBoxDist(float3 ro, float3 inv_ro)
 {
     float3 t0 = (box_min - ro) * inv_ro;
@@ -51,88 +69,52 @@ float remap(float v, float lo, float hi, float newLo, float newHi)
     return newLo + (v - lo) / (hi - lo) * (newHi - newLo);
 }
 
-// implements the Schneider-Vos Perlin-Worley remap technique from Horizon Zero Dawn's cloud system
-// https://media.contentapi.ea.com/content/dam/eacom/frostbite/files/s2016-pbs-frostbite-sky-clouds-new.pdf
-// https://www.guerrilla-games.com/read/the-real-time-volumetric-cloudscapes-of-horizon-zero-dawn
-float sampleDensity(float3 p)
+float heightFrac(float y)
 {
-    // return 0.5;
-    // sample weather texture - .r = coverage, .g = cloud type (0=stratus, 1=cumulus)
-    float2 weatherUV = p.xz / 180.; // 600. = hard-coded value that I played with for too long to try to get better looking results
-    float4 weatherSample = wth.SampleLevel(smp, weatherUV, 0);
-    float coverage = weatherSample.r;
-    float cloudType = weatherSample.g;
-    // smaller clouds that end up looking as single random points on the screen get ignored
-    static const float COVERAGE_BOUNDS = .15;
-    if (coverage < COVERAGE_BOUNDS)
-        return 0.;
-
-    // tile the 3D texture with cross-fade blending to hide seams
-    float3 pLocal = fmod(p, tileSize);
-    pLocal += tileSize * step(pLocal, float3(-1e-6, -1e-6, -1e-6));
-    float3 tileBlend = smoothstep(0., .5, pLocal / tileSize) * smoothstep(1., .5, pLocal / tileSize);
-    float3 pLocal2 = fmod(p + tileSize * .5, tileSize);
-    pLocal2 += tileSize * step(pLocal2, float3(-1e-6, -1e-6, -1e-6));
-
-    // sample both tile positions with all 4 channels
-    float4 wrlSample1 = wrl.SampleLevel(smp, pLocal / tileSize * .3 + .5, 0);
-    float4 wrlSample2 = wrl.SampleLevel(smp, pLocal2 / tileSize * .3 + .5, 0);
-
-    // remap perlin-worley (R) using low-freq worley FBM (GBA) as minimum
-    float lowFreqFBM1 = wrlSample1.y * .625 + wrlSample1.z * .25 + wrlSample1.w * .125;
-    float lowFreqFBM2 = wrlSample2.y * .625 + wrlSample2.z * .25 + wrlSample2.w * .125;
-    float minVal = lerp(.65, -.1, coverage); // high coverage = low minimum = more cloud passes through
-    float cloudMap1 = saturate(remap(wrlSample1.x, max(-(1. - lowFreqFBM1), minVal), 1., 0., 1.));
-    float cloudMap2 = saturate(remap(wrlSample2.x, max(-(1. - lowFreqFBM2), minVal), 1., 0., 1.));
-
-    // cross-fade between two offset samples to hide tile seams
-    float cloudMap = lerp(cloudMap2, cloudMap1, tileBlend.x * tileBlend.z);
-
-    // coverage remap: low coverage = only densest parts survive
-    // coverage*coverage makes falloff nonlinear (sharper edges at low coverage)
-    cloudMap = saturate(remap(cloudMap, 1. - coverage, 1., 0., 1.));
-
-    // vertical height gradient blended by cloud type
-    float cloudMap2h = saturate((p.y - box_min.y) / (box_max.y - box_min.y));
-
-    // stratus: thin flat layer in lower 20-30% of the layer
-    float stratusGradient = saturate(remap(cloudMap2h, 0., .1, 0., 1.))
-                          * saturate(remap(cloudMap2h, .2, .3, 1., 0.));
-
-    // cumulus: tall puffy clouds, density peaks in middle, tapers at top
-    float cumulusGradient = saturate(remap(cloudMap2h, 0., .15, 0., 1.))
-                          * saturate(remap(cloudMap2h, .7, 1., 1., 0.));
-
-    
-    cloudMap *= lerp(stratusGradient, cumulusGradient, cloudType);
-    if (cloudMap <= 0.)
-        return 0.;
-
-    // erosion texture (Seb section 4.3): separate 32^3 high-freq Worley
-    // sampled at 3x base frequency to add wispy fine detail
-    float3 erosionUV = pLocal / tileSize * 3. + float3(.5, .5, .5);
-    float4 erosionNoise = ers.SampleLevel(smp, erosionUV, 0);
-    float erosionFBM = erosionNoise.r * .625 + erosionNoise.g * .25 + erosionNoise.b * .125;
-
-    // flip erosion at cloud base to create wispy undersides (Frostbite technique)
-    // bottom: inverted = stringy wisps, top: normal = rounded tops
-    erosionFBM = lerp(erosionFBM, 1. - erosionFBM, saturate(cloudMap2h * 5.));
-
-    // apply erosion: erodes cloud edges
-    static const float EROSION_STRENGTH = .3;
-    float cloudMapOut = saturate(remap(cloudMap, erosionFBM * EROSION_STRENGTH, 1., 0., 1.));
-
-    return .99 * cloudMapOut;
+    return saturate((y - box_min.y) / (box_max.y - box_min.y));
 }
 
-float3 multipleOctaves(float extinction, float mu, float stepL)
+// SMOL_TODO: add an offset thingy based on time here (which u both need to include in cbuf)
+float sampleDensity(float3 p)
 {
-    float3 luminance = float3(0.,0.,0.);
-    float a = 1., b = 1., c = 1., phase;
-    for (float i = 0.; i < 4.; i++)
+    // weather: .r = coverage, .g = cloud type (0 = stratus, 1 = cumulus)
+    float4 weather = wth.SampleLevel(smp, p.xz * WEATHER_SCALE, 0);
+    float coverage = weather.r;
+    float cloudType = weather.g;
+    if (coverage < COVERAGE_MIN)
+        return 0.;
+    float h = heightFrac(p.y);
+    float stratus = saturate(remap(h, 0., .1, 0., 1.)) * saturate(remap(h, .2, .3, 1., 0.));
+    float cumulus = saturate(remap(h, 0., .15, 0., 1.)) * saturate(remap(h, .7, 1., 1., 0.));
+    float heightgradient = lerp(stratus, cumulus, cloudType);
+    if (heightgradient <= 0.)
+        return 0.;
+    float4 baseshape = wrl.SampleLevel(smp, p * SHAPE_SCALE, 0);
+    float lowFBM = dot(baseshape.gba, float3(.625, .25, .125));
+    float minval = lerp(.65, -.1, coverage);
+    float shape = saturate(remap(baseshape.r, max(lowFBM - 1., minval), 1., 0., 1.));
+    shape = saturate(remap(shape, 1. - coverage, 1., 0., 1.));
+    shape *= heightgradient;
+    if (shape <= 0.)
+        return 0.;
+    float4 erosiondetail = ers.SampleLevel(smp, p * EROSION_SCALE, 0);
+    float erosion = dot(erosiondetail.rgb, float3(.625, .25, .125));
+    erosion = lerp(erosion, 1. - erosion, saturate(h * 5.));
+    float om = 1. - shape;
+    float density = shape - (1. - erosion) * om * om * om * EROSION_STRENGTH;
+    return max(0., density) * DENSITY_MULT;
+}
+
+// https://media.contentapi.ea.com/content/dam/eacom/frostbite/files/s2016-pbs-frostbite-sky-clouds-new.pdf
+// https://www.guerrilla-games.com/read/the-real-time-volumetric-cloudscapes-of-horizon-zero-dawn
+float3 multipleOctaves(float opticalDepth, float mu)
+{
+    float3 luminance = 0.;
+    float a = 1., b = 1., c = 1.;
+    for (int i = 0; i < 4; i++)
     {
-        phase = lerp(hg(-.1 * c, mu), hg(.3 * c, mu), .7);
-        luminance += b * phase * exp(-stepL * extinction * sigmaE * a);
+        float phase = lerp(hg(-.1 * c, mu), hg(.3 * c, mu), .7);
+        luminance += b * phase * exp(-opticalDepth * sigmaE * a * ABSORB_SUN);
         a *= .2;
         b *= .5;
         c *= .5;
@@ -142,7 +124,7 @@ float3 multipleOctaves(float extinction, float mu, float stepL)
 
 // separate ray-marching loop towards the sun to accumulate lighting samples
 // inspired by Sebastian Lague's implementation from "Coding Adventure: Clouds" (https://www.youtube.com/watch?v=4QOcCGI6xOU)
-float lightmarch(float3 p, float mu, float jitter)
+float3 lightmarch(float3 p, float mu, float jitter)
 {
     static const int NUM_LIGHT_SAMPLES = 8;
     float3 dirToLight = normalize(LightPos);
@@ -154,7 +136,9 @@ float lightmarch(float3 p, float mu, float jitter)
         p += dirToLight * stepSize;
         totalDensity += sampleDensity(p) * stepSize;
     }
-    float3 beersLaw = multipleOctaves(totalDensity, mu, stepSize);
+    // beer powder stuff from https://media.contentapi.ea.com/content/dam/eacom/frostbite/files/s2016-pbs-frostbite-sky-clouds-new.pdf
+    // https://www.guerrilla-games.com/read/the-real-time-volumetric-cloudscapes-of-horizon-zero-dawn
+    float3 beersLaw = multipleOctaves(totalDensity, mu);
     float3 powder = 2. * (1. - exp(-totalDensity * 2. * sigmaE));
     return lerp(beersLaw * powder, beersLaw, .5 + .5 * mu); // beer-powder
 }
@@ -177,46 +161,41 @@ void cs_main(uint3 id : SV_DispatchThreadID)
     float2 ray_to_container_info = rayBoxDist(ro, 1 / rd);
     float dst_to_box = ray_to_container_info.x;
     float dst_in_box = ray_to_container_info.y;
-    float3 entry = ro + rd * dst_to_box;
-    float dst_travelled = 0; // this should be equal to that blue noise approx from cloud9
-    float dstLimit = max(0., min(min(depth - dst_to_box, dst_in_box), 700. - dst_to_box));
+    float dstLimit = max(0., min(min(depth - ray_to_container_info.x, ray_to_container_info.y), MAX_DIST - ray_to_container_info.x));
+    if (dstLimit <= 0.)
+        return; // no clouds on this pixel
     
     float4 sceneColor = SceneTex[id.xy];
     static const int NUM_STEPS = 64;
     float stepSize = dstLimit / NUM_STEPS;
-    float3 stepVec = rd * stepSize;
+    // fakest blue noise ever.. altho i need to gen another noise texture AWOPFKAOPWKFAPOWFK
     float jitter = frac(52.9829189 * frac(.06711056 * float(id.x) + .00583715 * float(id.y)));
-    float3 rayPos = entry + stepVec * jitter;
     float3 lightDir = normalize(LightPos);
     float mu = dot(rd, lightDir);
-    float phase_func = lerp(hg(-.3, mu), hg(.3, mu), .7);
+    float phase_func = PHASE_BASE + lerp(hg(-.3, mu), hg(.6, mu), .5) * PHASE_MULT;
     float3 luminance = 0.;
     float3 transmittance = 1.;
-    float3 sunLight = float3(1., 1., 1.) * 128.; // 64. is light strength
+    float t = dst_to_box + stepSize * jitter;
     for (int i = 0; i < NUM_STEPS; i++)
     {
-        rayPos += stepVec;
-        float3 tosample = rayPos - ro;
-        float distFade = 1. - saturate((length(tosample) - 400.) / 300.);
-        float density = sampleDensity(rayPos) * stepSize * distFade;
-        float cloudHeight = saturate((rayPos.y - box_min.y) / (box_max.y - box_min.y));
-        float3 ambient = float3(1., 1., 1.) * lerp(0.15, 0.8, cloudHeight);
+        float3 p = ro + rd * t;
+        float fade = 1. - saturate((t - FADE_START) / (MAX_DIST - FADE_START));
+        float density = sampleDensity(p) * fade;
 
         if (density > 0.0)
         {
-            float3 sampleSigmaE = sigmaE * density;
-            float3 luminanceSample = 0.1 * ambient + sunLight * phase_func * lightmarch(rayPos, mu, jitter);
-            luminanceSample *= sigmaS * density;
-            float3 sampleTransmittance = exp(-sampleSigmaE);
-            luminance += transmittance * (luminanceSample - luminanceSample * sampleTransmittance) / max(sampleSigmaE, 1e-6);
-
-            transmittance *= sampleTransmittance;
-            if (max(transmittance.x, max(transmittance.y, transmittance.z)) <= 0.001)
+            float3 luminancesample = SUN_COLOR * SUN_INTENSITY * phase_func * lightmarch(p, mu, jitter)
+                     + AMBIENT_COLOR * lerp(.4, 1., heightFrac(p.y));
+            float3 sampleT = exp(-density * stepSize * sigmaE * ABSORB_VIEW);
+            luminance += transmittance * luminancesample * (1. - sampleT); // energy conservation
+            transmittance *= sampleT;
+            if (all(transmittance < .01))
             {
                 transmittance = 0.0;
                 break;
             }
         }
+        t += stepSize;
     }
     float3 final = luminance + sceneColor.rgb * transmittance;
     SceneTex[id.xy] = float4(final, sceneColor.a);

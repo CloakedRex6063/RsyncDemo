@@ -245,8 +245,8 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     s_camera.Rotate(0.f, 20.f);
 
     constant_buffer_data.model.SetIdentity();
-    cloud_cbuf_data.BoxMin = float3(-2e3f, 50.f, -2e3f);
-    cloud_cbuf_data.BoxMax = float3( 2e3f, 70.f, 2e3f);
+    cloud_cbuf_data.BoxMin = float3(-2e3f, 80.f, -2e3f);
+    cloud_cbuf_data.BoxMax = float3( 2e3f, 350.f, 2e3f);
     cloud_cbuf_data.LightPos = float3(0.6f, .45f, 0.3f);
 
     while(!GetAsyncKeyState(VK_ESCAPE))
@@ -264,7 +264,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         constant_buffer_data.view = s_camera.GetViewMatrix();
         constant_buffer_data.proj = s_camera.GetProjectionMatrix();
         constant_buffer_data.height = 0.5f;
-        constant_buffer_data.grid_x = 16.f;
+        constant_buffer_data.grid_x = 16.f; 
         constant_buffer_data.grid_y = 16.f;
         constant_buffer_data.spacing = 0.1f;
         constant_buffer_data.width = 0.05f;

@@ -25,6 +25,75 @@ float Hash(uint seed)
     return float(seed) / 4294967296.0;
 }
 
+
+float3 fade(float3 t)
+{
+    return t * t * t * (t * (t * 6. - 15.) + 10.);
+}
+
+// hash-based 3d value noise
+float noise(float3 x)
+{
+    float3 p = floor(x);
+    float3 f = frac(x);
+    f = f * f * (float3(3.,3.,3.) - float3(2.,2.,2.) * f);
+    float n = p.x + p.y * 57. + 113. * p.z;
+    return lerp(
+        lerp(
+            lerp(Hash(n), Hash(n + 1.), f.x),
+            lerp(Hash(n + 57.), Hash(n + 58.), f.x),
+            f.y
+        ),
+        lerp(
+            lerp(Hash(n + 113.), Hash(n + 114.), f.x),
+            lerp(Hash(n + 170.), Hash(n + 171.), f.x),
+            f.y
+        ),
+        f.z
+    );
+}
+
+
+float perlinTile(float3 p, float freq)
+{
+    float3 Pi = fmod(floor(p), freq);
+    float3 Pf = frac(p);
+    float3 f = fade(Pf);
+
+    // tileability comes from mod(Pi, freq) so corners wrap
+    float n000 = noise(Pi + float3(0, 0, 0));
+    float n100 = noise(fmod(Pi + float3(1, 0, 0), freq));
+    float n010 = noise(fmod(Pi + float3(0, 1, 0), freq));
+    float n110 = noise(fmod(Pi + float3(1, 1, 0), freq));
+    float n001 = noise(fmod(Pi + float3(0, 0, 1), freq));
+    float n101 = noise(fmod(Pi + float3(1, 0, 1), freq));
+    float n011 = noise(fmod(Pi + float3(0, 1, 1), freq));
+    float n111 = noise(fmod(Pi + float3(1, 1, 1), freq));
+
+    return lerp(
+        lerp(lerp(n000, n100, f.x), lerp(n010, n110, f.x), f.y),
+        lerp(lerp(n001, n101, f.x), lerp(n011, n111, f.x), f.y),
+        f.z
+    );
+}
+
+
+float perlin(float3 p, float freq, int octaveCount)
+{
+    const float octaveFrequencyFactor = 2.;
+    float sum = 0., weightSum = 0., weight = .5;
+    for (int oct = 0; oct++ < octaveCount;)
+    {
+        float val = perlinTile(p * freq, freq);
+        sum += val * weight;
+        weightSum += weight;
+        weight *= weight;
+        freq *= octaveFrequencyFactor;
+    }
+    // float noise = (sum / weightSum) * .5 + .5;
+    return saturate(sum / weightSum);
+}
+
 static const float PI = 3.14159265359;
 
 float2 RandomPointInCircle(uint seed, float radius)

@@ -78,7 +78,11 @@ namespace TCC
 			.SwapEffect = DXGI_SWAP_EFFECT_DISCARD,
 		};
 		swapchain_desc.OutputWindow = CreateWindowExA(0, (LPCSTR)0xC018, 0, WS_POPUP | WS_VISIBLE | WS_MAXIMIZE, 0, 0, 0, 0, 0, 0, 0, 0);
-		D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, 0, 0, D3D11_SDK_VERSION, &swapchain_desc, &swapchain, &device, nullptr, &context);
+		uint flags = 0;
+		#ifdef _DEBUG
+		flags = D3D11_CREATE_DEVICE_DEBUG;
+		#endif
+		D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, flags, 0, 0, D3D11_SDK_VERSION, &swapchain_desc, &swapchain, &device, nullptr, &context);
 	}
 
 	template<auto& device, auto& texture, auto& dsv, auto& srv, unsigned width, unsigned height>
@@ -230,7 +234,7 @@ namespace TCC
 			.Format = format,
 			.SampleDesc = {1, 0},
 			.Usage = D3D11_USAGE_DEFAULT,
-			.BindFlags = D3D11_BIND_SHADER_RESOURCE,
+			.BindFlags = D3D11_BIND_UNORDERED_ACCESS | D3D11_BIND_SHADER_RESOURCE,
 		};
 		D3D11_SUBRESOURCE_DATA subresource;
 		subresource.SysMemPitch = format == DXGI_FORMAT_R16G16B16A16_FLOAT ? res.x * 8 : res.x * 4;
@@ -245,6 +249,7 @@ namespace TCC
             .Width = res.x,
             .Height = res.y,
             .Depth = res.z,
+			.MipLevels = 1,
             .Format = format,
             .Usage = D3D11_USAGE_DEFAULT,
             .BindFlags =  D3D11_BIND_UNORDERED_ACCESS | D3D11_BIND_SHADER_RESOURCE

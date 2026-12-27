@@ -1,6 +1,21 @@
-#include "common.hlsl"
 RWTexture3D<float4> wrl;
 RWTexture3D<float4> ers;
+
+float Hash(uint seed)
+{
+    seed = (seed ^ 61u) ^ (seed >> 16u);
+    seed *= 9u;
+    seed = seed ^ (seed >> 4u);
+    seed *= 0x27d4eb2du;
+    seed = seed ^ (seed >> 15u);
+    return float(seed) / 4294967296.0;
+}
+
+
+float3 fade(float3 t)
+{
+    return t * t * t * (t * (t * 6. - 15.) + 10.);
+}
 
 // hash-based 3d value noise
 float noise(float3 x)
@@ -24,31 +39,6 @@ float noise(float3 x)
     );
 }
 
-float worley(float3 p, float cellCount)
-{
-    const float3 pCell = p * cellCount;
-    float d = 1.0e10;
-    for (int xo = -1; xo++ <= 1;)
-    {
-        for (int yo = -1; yo++ <= 1;)
-        {
-            for (int zo = -1; zo++ <= 1;)
-            {
-                float3 tp = floor(pCell) + float3(xo, yo, zo);
-                tp = pCell - tp - noise(fmod(tp, cellCount));
-                d = min(d, dot(tp, tp));
-            }
-        }
-    }
-    d = min(d, 1.);
-    d = max(d, 0.);
-    return d;
-}
-
-float3 fade(float3 t)
-{
-    return t * t * t * (t * (t * 6. - 15.) + 10.);
-}
 
 float perlinTile(float3 p, float freq)
 {
@@ -73,6 +63,7 @@ float perlinTile(float3 p, float freq)
     );
 }
 
+
 float perlin(float3 p, float freq, int octaveCount)
 {
     const float octaveFrequencyFactor = 2.;
@@ -87,6 +78,27 @@ float perlin(float3 p, float freq, int octaveCount)
     }
     // float noise = (sum / weightSum) * .5 + .5;
     return saturate(sum / weightSum);
+}
+
+float worley(float3 p, float cellCount)
+{
+    const float3 pCell = p * cellCount;
+    float d = 1.0e10;
+    for (int xo = -1; xo++ <= 1;)
+    {
+        for (int yo = -1; yo++ <= 1;)
+        {
+            for (int zo = -1; zo++ <= 1;)
+            {
+                float3 tp = floor(pCell) + float3(xo, yo, zo);
+                tp = pCell - tp - noise(fmod(tp, cellCount));
+                d = min(d, dot(tp, tp));
+            }
+        }
+    }
+    d = min(d, 1.);
+    d = max(d, 0.);
+    return d;
 }
 
 float remap(float v, float oMin, float oMax, float nMin, float nMax)

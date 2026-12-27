@@ -169,7 +169,7 @@ void cs_main(uint3 id : SV_DispatchThreadID)
     float3 ro = CamPos;
     float vl = length(viewVector);
     float3 rd = viewVector / float3(vl, vl, vl);
-    float nl_depth = DepthTex.Sample(smp, uv);
+    float nl_depth = DepthTex.SampleLevel(smp, uv, 0);
     float depth = .1 * 1000. / (1000. - nl_depth * (1000. - .1));
     float2 ray_to_container_info = rayBoxDist(ro, float3(1, 1, 1) / rd);
     float dst_to_box = ray_to_container_info.x;

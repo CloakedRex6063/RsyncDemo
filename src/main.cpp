@@ -9,6 +9,7 @@
 #include "shaders/grass_shader.h"
 #include "shaders/noisetex_shader.h"
 #include "shaders/cloud_shader.h"
+#include "shaders/weather_shader.h"
 
 static ID3D11Device* device = nullptr;
 static ID3D11DeviceContext* context = nullptr;
@@ -29,6 +30,7 @@ static ID3D11PixelShader* grass_ps = nullptr;
 static ID3D11ComputeShader* grass_cs = nullptr;
 static ID3D11ComputeShader* cloud_noise_cs = nullptr;
 static ID3D11ComputeShader* cloud_cs = nullptr;
+static ID3D11ComputeShader* weather_cs = nullptr;
 
 static ID3D11Buffer* constant_buffer = nullptr;
 static ID3D11Buffer* cloud_cbuf = nullptr;
@@ -60,6 +62,7 @@ static ID3D11ShaderResourceView* weather_srv = nullptr;
 
 static ID3D11UnorderedAccessView* visible_patches_uav = nullptr;
 static ID3D11UnorderedAccessView* worley_uav = nullptr;
+static ID3D11UnorderedAccessView* weather_uav = nullptr;
 static ID3D11UnorderedAccessView* erosion_uav = nullptr;
 static ID3D11SamplerState* sampler_state = nullptr;
 static ID3D11BlendState* blend_state = nullptr;
@@ -133,6 +136,8 @@ static constexpr u8 blade_indices[] = {
 static constexpr u32 blades = 32 * 32;
 static constexpr u32 blade_verts = 11;
 static constexpr u32 blade_index_count = 27;
+
+static ID3D11UnorderedAccessView* null_uav = nullptr;
     
 int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nShowCmd)
 {
@@ -162,18 +167,19 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     // SMOL_TODO: replace these heap allocs with scratch memory......... (IT ADDS 1.5k BYTES TO EXE WHEN USED FOR FUCKS SAKE)
     //u16* worley_mem = new u16[WORLEY_RES * WORLEY_RES * WORLEY_RES * 4];
     //u16* erosion_mem = new u16[EROSION_RES * EROSION_RES * EROSION_RES * 4];
-    u16* weather_mem = new u16[WEATHER_RES * WEATHER_RES * 4];
+    //u16* weather_mem = new u16[WEATHER_RES * WEATHER_RES * 4];
     //GenerateWorley(WORLEY_RES, worley_mem);
     //GenerateErosion(EROSION_RES, erosion_mem);
-    GenerateWeather(WEATHER_RES, weather_mem);
+    //GenerateWeather(WEATHER_RES, weather_mem);
     CreateTexture3D<device, worley_tex3d>(uint3(WORLEY_RES), DXGI_FORMAT_R16G16B16A16_FLOAT);
     CreateTexture3D<device, erosion_tex3d>(uint3(EROSION_RES), DXGI_FORMAT_R16G16B16A16_FLOAT);
-    CreateTexture2D<device, weather_tex2d>(int2(WEATHER_RES), DXGI_FORMAT_R16G16B16A16_FLOAT, weather_mem);
+    CreateTexture2D<device, weather_tex2d>(int2(WEATHER_RES), DXGI_FORMAT_R16G16B16A16_FLOAT);
     CreateSRV<device, worley_tex3d, worley_srv>();
     CreateSRV<device, erosion_tex3d, erosion_srv>();
     CreateSRV<device, weather_tex2d, weather_srv>();
     CreateUAV<device, worley_tex3d, worley_uav>();
     CreateUAV<device, erosion_tex3d, erosion_uav>();
+    CreateUAV<device, weather_tex2d, weather_uav>();
 
     CreateBuffer<device, vbuf, BufferType::Vertex>(s_sphere.vertex_count * sizeof(Vertex), s_sphere.verts);
     CreateBuffer<device, ibuf, BufferType::Index>(s_sphere.index_count * sizeof(u32), s_sphere.indices);
@@ -218,11 +224,17 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     CreateComputeShader<device, grass_cs, g_grass_src, grass_cs_macros>();
 
     CreateComputeShader<device, cloud_noise_cs, g_noisetex_src>();
+    CreateComputeShader<device, weather_cs, g_weather_src>();
 
     ID3D11UnorderedAccessView* uavs[] = {worley_uav, erosion_uav};
     context->CSSetUnorderedAccessViews(0, 2, uavs, nullptr);
     context->CSSetShader(cloud_noise_cs, nullptr, 0);
-    context->Dispatch(4, 4, 4);
+    context->Dispatch(16, 16, 16);
+    context->CSSetUnorderedAccessViews(0, 2, &null_uav, nullptr);
+    context->CSSetShader(weather_cs, nullptr, 0);
+    context->CSSetUnorderedAccessViews(0, 1, &weather_uav, nullptr);
+    context->Dispatch(512 / 8,  512 / 8, 1);
+    context->CSSetUnorderedAccessViews(0, 1, &null_uav, nullptr);
 
     CreateComputeShader<device, cloud_cs, g_cloud_src>();
 
@@ -231,8 +243,8 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     CreateBlendState<device, blend_state>();
     
     constant_buffer_data.model.SetIdentity();
-    cloud_cbuf_data.BoxMin = float3(-2e3f, -10.f, -2e3f);
-    cloud_cbuf_data.BoxMax = float3(2e3f, 10.f, 2e3f);
+    cloud_cbuf_data.BoxMin = float3(-2e3f, -100.f, -2e3f);
+    cloud_cbuf_data.BoxMax = float3(2e3f, 100.f, 2e3f);
 
     while(!GetAsyncKeyState(VK_ESCAPE))
     {
@@ -291,7 +303,6 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         context->CSSetUnorderedAccessViews(0, 1, &visible_patches_uav, &zero);
         context->CSSetShader(grass_cs, nullptr, 0);
         context->Dispatch(1, 1, 1);
-        ID3D11UnorderedAccessView* null_uav = nullptr;
         context->CSSetUnorderedAccessViews(0, 1, &null_uav, nullptr);
 
         context->CopyStructureCount(indirect_grass_buffer, 4, visible_patches_uav);
@@ -305,15 +316,20 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         context->DrawIndexedInstancedIndirect(indirect_grass_buffer, 0);
 
         // clouds
+        context->OMSetRenderTargets(0, nullptr, nullptr);
         context->CSSetConstantBuffers(1, 1, &cloud_cbuf);
         context->CSSetUnorderedAccessViews(0, 1, &uav, nullptr);
         ID3D11ShaderResourceView* srv_arr[] = {depth_srv, worley_srv, erosion_srv, weather_srv};
         context->CSSetShaderResources(0, 4, srv_arr);
         context->CSSetShader(cloud_cs, nullptr, 0);
         context->Dispatch(1920 / 8 + 1, 1080 / 8 + 1, 1);
+        ID3D11ShaderResourceView* view = nullptr;
+        context->CSSetShaderResources(0, 1, &view);
+        context->CSSetUnorderedAccessViews(0, 1, &null_uav, nullptr);
 
         // text render pass
         context->IASetInputLayout(q_input_layout);
+        context->OMSetRenderTargets(1, &rtv, dsv);
         context->VSSetShader(quad_vs, nullptr, 0);
         context->PSSetShader(quad_ps, nullptr, 0);
         context->PSSetShaderResources(0, 1, &test_srv);
@@ -326,6 +342,6 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     Audio_Destroy();
     //delete[] worley_mem;
     //delete[] erosion_mem; 
-    delete[] weather_mem;
+    //delete[] weather_mem;
     delete[] text_mem;
 }

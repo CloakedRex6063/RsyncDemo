@@ -70,8 +70,8 @@ void InitClouds()
 
     CreateComputeShader<device, cloud_cs, g_cloud_src>();
 
-    cloud_cbuf_data.BoxMin = float3(-2e3f, 80.f, -2e3f);
-    cloud_cbuf_data.BoxMax = float3( 2e3f, 350.f, 2e3f);
+    cloud_cbuf_data.BoxMin = float3(-2e3f, 30.f, -2e3f);
+    cloud_cbuf_data.BoxMax = float3( 2e3f, 75.f, 2e3f);
     cloud_cbuf_data.LightPos = float3(0.6f, .45f, 0.3f);
 }
 
@@ -84,11 +84,12 @@ void UpdateClouds(const Camera& camera)
     TCC::UpdateConstantBuffer<context, cloud_cbuf>(cloud_cbuf_data);
 }
 
-template<auto& context, auto& output_uav, auto& depth_srv, auto& sampler_state>
+template<auto& context, auto& output_uav, auto& depth_srv, auto& sampler_state, auto& constant_buffer>
 void DrawClouds()
 {
     context->OMSetRenderTargets(0, nullptr, nullptr);
-    context->CSSetConstantBuffers(1, 1, &cloud_cbuf);
+    ID3D11Buffer* cloud_cbufs[] = {constant_buffer, cloud_cbuf};
+    context->CSSetConstantBuffers(0, 2, cloud_cbufs);
     context->CSSetUnorderedAccessViews(0, 1, &output_uav, nullptr);
     ID3D11ShaderResourceView* srv_arr[] = {depth_srv, worley_srv, erosion_srv, weather_srv};
     context->CSSetShaderResources(0, 4, srv_arr);

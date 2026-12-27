@@ -377,7 +377,7 @@ S_INL constexpr float ConvertToDegrees(float fRadians) noexcept { return fRadian
 
 // cam
 struct Camera final {
-    float3 Position{ 0.f, 5.f, 100.f };
+    float3 Position{ 0.f, 1.f, 100.f };
     static constexpr float Aspect{ 1920.f / 1080.f };  // calculate from screen res!!!!!!!!
     float Yaw{ 0.0f };                // radians
     float Pitch{ 0.0f };              // radians

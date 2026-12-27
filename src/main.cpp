@@ -141,7 +141,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         DrawGrass<context>();
 
         // clouds
-        DrawClouds<context, uav, depth_srv, sampler_state>();
+        DrawClouds<context, uav, depth_srv, sampler_state, constant_buffer>();
 
         // text render pass
         DrawTextQuad<context, rtv, dsv, sampler_state>();

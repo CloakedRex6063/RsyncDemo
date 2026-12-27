@@ -1,3 +1,4 @@
+#include "common.hlsl"
 // CREDITS TO https://github.com/SebLague/Clouds/blob/master/Assets/Scripts/Clouds/Shaders/Clouds.shader !!!!
 // (and also some stuff is combined with my broken bullshit from https://github.com/lexULL/cloud9/)
 // ((WHICH ATTEMPTS TO TAKE STUFF FROM SEBASTIAN HILLAIRE'S PRESENTATION WHICH I GOT FROM A SHADERTOY IMPLEMENTATION..))
@@ -23,11 +24,11 @@ static const float3 sigmaS = float3(.5,.5,.5); // scattering coefficient
 static const float3 sigmaA = float3(.05, .05, .05); // absorption coefficient
 static const float3 sigmaE = max(sigmaS + sigmaA, float3(1e-6, 1e-6, 1e-6)); // extinction coefficient
 static const float SHAPE_SCALE = 1. / 200.; // base noise, bigger div give bigger clouds
-static const float EROSION_SCALE = 1. / 90.; // detail noise
-static const float WEATHER_SCALE = 1. / 512.; // size of cloudscapes and their gaps
-static const float COVERAGE_MIN = .3; // below this weather.r = clear sky
+static const float EROSION_SCALE = 1. / 128.; // detail noise
+static const float WEATHER_SCALE = 1. / 256.; // size of cloudscapes and their gaps
+static const float COVERAGE_MIN = .2; // below this weather.r = clear sky
 static const float EROSION_STRENGTH = .35; // how much detail eats the edges nom nom
-static const float DENSITY_MULT = .5; // cloud thickness
+static const float DENSITY_MULT = .2; // cloud thickness
 static const float STEP = 6.;
 static const int MAX_STEPS = 64;
 static const int LIGHT_STEPS = 8;
@@ -78,7 +79,12 @@ float heightFrac(float y)
 float sampleDensity(float3 p)
 {
     // weather: .r = coverage, .g = cloud type (0 = stratus, 1 = cumulus)
-    float4 weather = wth.SampleLevel(smp, p.xz * WEATHER_SCALE, 0);
+    float wind_time = time * wind_speed;
+
+    float3 weather_offset = float3(wind_time, 0, wind_time * 0.3) * 0.05;
+    float3 shape_offset = float3(wind_time, wind_time * 0.1, wind_time * 0.3) * 0.05;
+    float3 erosion_offset = float3(wind_time * 0.4, -wind_time, wind_time * 0.1) * wind_strength * 0.05;
+    float4 weather = wth.SampleLevel(smp, (p.xz * WEATHER_SCALE) + weather_offset.xz, 0);
     float coverage = weather.r;
     float cloudType = weather.g;
     if (coverage < COVERAGE_MIN)
@@ -89,7 +95,7 @@ float sampleDensity(float3 p)
     float heightgradient = lerp(stratus, cumulus, cloudType);
     if (heightgradient <= 0.)
         return 0.;
-    float4 baseshape = wrl.SampleLevel(smp, p * SHAPE_SCALE, 0);
+    float4 baseshape = wrl.SampleLevel(smp, (p * SHAPE_SCALE) + shape_offset, 0);
     float lowFBM = dot(baseshape.gba, float3(.625, .25, .125));
     float minval = lerp(.65, -.1, coverage);
     float shape = saturate(remap(baseshape.r, max(lowFBM - 1., minval), 1., 0., 1.));
@@ -97,7 +103,7 @@ float sampleDensity(float3 p)
     shape *= heightgradient;
     if (shape <= 0.)
         return 0.;
-    float4 erosiondetail = ers.SampleLevel(smp, p * EROSION_SCALE, 0);
+    float4 erosiondetail = ers.SampleLevel(smp, (p * EROSION_SCALE) + erosion_offset, 0);
     float erosion = dot(erosiondetail.rgb, float3(.625, .25, .125));
     erosion = lerp(erosion, 1. - erosion, saturate(h * 5.));
     float om = 1. - shape;

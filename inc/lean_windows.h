@@ -1,3 +1,4 @@
+#pragma once
 #ifndef _DEBUG
 #define NOSYSMETRICS
 #define NOMENUS

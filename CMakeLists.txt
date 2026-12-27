@@ -36,8 +36,22 @@ add_custom_target(smol_shaders
     SOURCES ${SMOL_SHADERS}
 )
 
+set(SMOL_MAIN ${CMAKE_SOURCE_DIR}/src/main.cpp)
+set(SMOL_FINAL_MAIN ${CMAKE_SOURCE_DIR}/src/final_main.cpp)
+list(REMOVE_ITEM SMOL_SOURCES ${SMOL_FINAL_MAIN})
+file(GLOB SMOL_HEADERS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/inc/*.h)
+set_source_files_properties(${SMOL_MAIN} PROPERTIES HEADER_FILE_ONLY ON)
+
+add_custom_command(
+    OUTPUT ${SMOL_FINAL_MAIN}
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/final_output.py
+    DEPENDS ${SMOL_MAIN} ${SMOL_HEADERS} ${SMOL_SHADER_HEADERS} ${CMAKE_SOURCE_DIR}/scripts/final_output.py
+    VERBATIM
+)
+
 add_executable(smol WIN32 
     ${SMOL_SOURCES}
+    ${SMOL_FINAL_MAIN}
     $<$<NOT:$<CONFIG:Debug>>:${SMOL_RELEASE_SOURCES}>
 )
 add_dependencies(smol smol_shaders)

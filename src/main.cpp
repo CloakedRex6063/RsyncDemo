@@ -60,6 +60,9 @@ static_assert(sizeof(ConstantBuffer) % (sizeof(float4))  == 0, "To prevent align
 
 int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nShowCmd)
 {
+#ifndef _DEBUG
+    ShowCursor(0);
+#endif
     Audio_Init();
 
     using namespace TCC;

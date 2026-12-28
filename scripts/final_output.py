@@ -27,8 +27,8 @@ def paste(path: Path, done: set[Path], stack: tuple[Path, ...] = ()) -> list[str
 
     if once:
         done.add(path)
-
-    out = [f'#line 1 "{path.as_posix()}"']
+        
+    out = []
     for number, line in enumerate(lines, 1):
         if PRAGMA_ONCE.match(line):
             out.append("")
@@ -37,7 +37,6 @@ def paste(path: Path, done: set[Path], stack: tuple[Path, ...] = ()) -> list[str
         header = find_header(include[1], path) if include else None
         if header:
             out += paste(header, done, stack + (path,))
-            out.append(f'#line {number + 1} "{path.as_posix()}"')
             continue
         out.append(line)
     return out

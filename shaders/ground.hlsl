@@ -1,4 +1,5 @@
 #include "common.hlsl"
+#include "pbr.hlsl"
 
 float4 vs_main(uint v_id : SV_VertexID) : SV_Position
 {
@@ -9,5 +10,12 @@ float4 vs_main(uint v_id : SV_VertexID) : SV_Position
 
 float4 ps_main() : SV_TARGET
 {
-    return float4(0.05, 0.2, 0.01, 1);
+    Surface surface;
+    surface.normal = float3(0, 1, 0);
+    surface.view_direction = surface.normal;
+    surface.albedo = GRASS_ROOT_ALBEDO;
+    surface.roughness = 1.0;
+    surface.metallic = 0.0;
+    surface.occlusion = GRASS_ROOT_OCCLUSION;
+    return float4(SimpleTonemap(ShadeSurface(surface)), 1);
 }

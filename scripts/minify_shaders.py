@@ -18,9 +18,8 @@ OUT_DIR = ROOT / "inc" / "shaders"
 def minify(shader: Path, header: Path) -> None:
     result = subprocess.run(
         [str(MINIFIER), "--hlsl", "--format", "text",
-        "--no-renaming",
-        "--no-remove-unused",
-         # "--no-renaming-list", "vs_main,ps_main,cs_main",  
+        "--no-overloading",
+        "--no-renaming-list", "vs_main,ps_main,cs_main",
          "-o", "-", str(shader)],
         capture_output=True,
         text=True,

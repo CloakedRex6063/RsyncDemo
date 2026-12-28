@@ -43,6 +43,15 @@
         "CMAKE_BUILD_TYPE": "MinSizeRel",
         "CMAKE_CXX_COMPILER": "cl"
       }
+    },
+    {
+      "name": "ninja-crinkler",
+      "displayName": "ninja-crinkler",
+      "inherits": "ninja-release",
+      "binaryDir": "${sourceDir}/build/ninja-crinkler",
+      "cacheVariables": {
+        "SMOL_CRINKLER": "ON"
+      }
     }
   ],
   "buildPresets": [
@@ -63,6 +72,10 @@
     {
       "name": "ninja-release",
       "configurePreset": "ninja-release"
+    },
+    {
+      "name": "ninja-crinkler",
+      "configurePreset": "ninja-crinkler"
     }
   ]
 }

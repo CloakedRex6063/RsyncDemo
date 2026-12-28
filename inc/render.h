@@ -273,13 +273,13 @@ namespace TCC
 		device->CreateUnorderedAccessView(res, desc, &uav);
 	}
 
-	template <auto& device, auto& sampler_state>
+	template <auto& device, auto& sampler_state, D3D11_TEXTURE_ADDRESS_MODE address = D3D11_TEXTURE_ADDRESS_WRAP>
 	void CreateSamplerState() {
 		D3D11_SAMPLER_DESC desc = {};
 		desc.Filter = D3D11_FILTER_MIN_MAG_LINEAR_MIP_POINT;
-		desc.AddressU = D3D11_TEXTURE_ADDRESS_WRAP;
-		desc.AddressV = D3D11_TEXTURE_ADDRESS_WRAP;
-		desc.AddressW = D3D11_TEXTURE_ADDRESS_WRAP;
+		desc.AddressU = address;
+		desc.AddressV = address;
+		desc.AddressW = address;
 		device->CreateSamplerState(&desc, &sampler_state);
 	}
 	

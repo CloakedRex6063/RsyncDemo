@@ -64,7 +64,7 @@ DWORD __stdcall ThreadProc(LPVOID param) {
 }
 
 bool Audio_Init() {
-	if(CoInitialize(nullptr) != S_OK) return false;
+	if(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED) != S_OK) return false;
 	if(CoCreateInstance(__uuidof(MMDeviceEnumerator), NULL, CLSCTX_ALL, __uuidof(IMMDeviceEnumerator), (void**)&s_enumerator) != S_OK) return false;
 	if(s_enumerator->GetDefaultAudioEndpoint(EDataFlow::eRender, ERole::eConsole, &s_device) != S_OK) return false;
 	if(s_device->Activate(__uuidof(IAudioClient), CLSCTX_ALL, nullptr, (void**)&s_audioClient) != S_OK) return false;

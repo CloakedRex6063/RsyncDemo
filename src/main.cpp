@@ -7,6 +7,7 @@
 #include "grass.h"
 #include "shaders/ground_shader.h"
 #include "clouds.h"
+#include "fxaa.h"
 
 static ID3D11Device* device = nullptr;
 static ID3D11DeviceContext* context = nullptr;
@@ -80,6 +81,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     InitMesh<device>();
     InitGrass<device>();
     InitClouds<device, context>();
+    InitFXAA<device>();
     InitText<device>();
 
     
@@ -145,6 +147,8 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
 
         // clouds
         DrawClouds<context, uav, depth_srv, sampler_state, constant_buffer>();
+
+        DrawFXAA<context, backbuffer, uav>();
 
         // text render pass
         DrawTextQuad<context, rtv, dsv, sampler_state>();

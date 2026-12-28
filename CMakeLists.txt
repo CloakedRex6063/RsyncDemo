@@ -117,8 +117,19 @@ target_link_options(smol PRIVATE
 
 set(SMOL_CRT "${CMAKE_SOURCE_DIR}/ext/smol_crt.lib")
 set(REKKRUNCHY "${CMAKE_SOURCE_DIR}/ext/rekkrunchy-0.30.3.exe")
+set(CRINKLER "${CMAKE_SOURCE_DIR}/ext/Crinkler.exe")
 
 set(SMOL_LIBS ole32.lib uuid.lib kernel32.lib user32.lib gdi32.lib d3d11.lib d3dcompiler.lib)
 
-target_link_libraries(smol PRIVATE $<$<NOT:$<CONFIG:Debug>>:${SMOL_CRT}> ${SMOL_LIBS})
-add_custom_command(TARGET smol POST_BUILD COMMAND ${REKKRUNCHY} --best --out "$<TARGET_FILE_DIR:smol>/$<TARGET_FILE_BASE_NAME:smol>-compressed$<TARGET_FILE_SUFFIX:smol>" "$<TARGET_FILE:smol>")
+option(SMOL_CRINKLER "Link with Crinkler instead of link.exe + rekkrunchy" OFF)
+
+if(SMOL_CRINKLER AND CMAKE_GENERATOR STREQUAL "Ninja")
+    list(JOIN SMOL_LIBS " " SMOL_LIBS)
+    set(CMAKE_CXX_LINK_EXECUTABLE
+        "\"${CRINKLER}\" <OBJECTS> \"${SMOL_CRT}\" ${SMOL_LIBS} \
+        /OUT:<TARGET> /ENTRY:WinMainCRTStartup /SUBSYSTEM:WINDOWS /NODEFAULTLIB /PRIORITY:NORMAL /UNSAFEIMPORT /COMPMODE:SLOW \
+        /TINYIMPORT /TRANSFORM:CALLS /REPLACEDLL:ole32=combase /OVERRIDEALIGNMENTS:8 /HASHSIZE:200 /ORDERTRIES:1000 /REPORT:${CMAKE_BINARY_DIR}/report.html")
+else()
+    target_link_libraries(smol PRIVATE $<$<NOT:$<CONFIG:Debug>>:${SMOL_CRT}> ${SMOL_LIBS})
+    add_custom_command(TARGET smol POST_BUILD COMMAND ${REKKRUNCHY} --best --out "$<TARGET_FILE_DIR:smol>/$<TARGET_FILE_BASE_NAME:smol>-compressed$<TARGET_FILE_SUFFIX:smol>" "$<TARGET_FILE:smol>")
+endif()

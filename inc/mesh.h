@@ -30,3 +30,4 @@ int PolygoniseTriangle(const GridCell& gc, float isosurface, Triangle* triangle,
 int Polygonise(const GridCell& gc, float isosurface, Triangle* triangles);
 float3 CalcNormal(const float3& p, SDF_Func sdf);
 void GenerateMesh(int resolution, float cell_size, const float3& origin, SDF_Func sdf, Mesh* out_mesh);
+void GeneratePlane(uint2 res, Mesh* out_plane);

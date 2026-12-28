@@ -195,3 +195,20 @@ void GenerateMesh(int resolution, float cell_size, const float3& origin, SDF_Fun
 	out_mesh->vertex_count = vertex_count;
 	out_mesh->index_count = vertex_count;
 }
+
+// https://stackoverflow.com/questions/5915753/generate-a-plane-with-triangle-strips
+void GeneratePlane(uint2 res, Mesh* out_plane) {
+	if(!out_plane) return;
+	const int vtx_count = res.x * res.y * 3;
+	const int idx_count = (res.x * res.y) + (res.x - 1) * (res.y - 2);
+	out_plane->verts = (Vertex*)Arena_Alloc(&g_verts_arena, vtx_count * sizeof(Vertex));
+	out_plane->indices = (u32*)Arena_Alloc(&g_verts_arena, idx_count * sizeof(u32));
+
+	if(!out_plane->verts || !out_plane->indices) return;
+	int i = 0;
+	for(int row = 0; row < res.y; row++) {
+		for(int col = 0; col < res.x; col++) {
+			out_plane->verts[i++].position = float3((float)col, 0.f, (float)row);
+		}
+	}
+}

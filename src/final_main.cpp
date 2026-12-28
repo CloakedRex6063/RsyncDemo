@@ -1,6 +1,6 @@
-#line 1 "C:/Projects/Demo/src/main.cpp"
+#line 1 "C:/Users/stain/RsyncDemo/src/main.cpp"
 
-#line 1 "C:/Projects/Demo/inc/smol_math.h"
+#line 1 "C:/Users/stain/RsyncDemo/inc/smol_math.h"
 
 
 // https://github.com/jbikker/tmpl8/blob/master/template/tmpl8math.h
@@ -442,10 +442,10 @@ float noise(const float3& x);
 float worley_noise(const float3& p, float cell_count);
 float perlin_tile(const float3& p, float freq);
 float perlin_noise(const float3& p_in, float freq, int octave_count);
-#line 3 "C:/Projects/Demo/src/main.cpp"
-#line 1 "C:/Projects/Demo/inc/render.h"
+#line 3 "C:/Users/stain/RsyncDemo/src/main.cpp"
+#line 1 "C:/Users/stain/RsyncDemo/inc/render.h"
 
-#line 1 "C:/Projects/Demo/inc/lean_windows.h"
+#line 1 "C:/Users/stain/RsyncDemo/inc/lean_windows.h"
 
 #ifndef _DEBUG
 #define NOSYSMETRICS
@@ -470,10 +470,10 @@ float perlin_noise(const float3& p_in, float freq, int octave_count);
 #endif
 #define WIN32_LEAN_AND_MEAN
 #include "windows.h"
-#line 3 "C:/Projects/Demo/inc/render.h"
+#line 3 "C:/Users/stain/RsyncDemo/inc/render.h"
 #include "d3d11.h"
 #include "d3dcompiler.h"
-#line 6 "C:/Projects/Demo/inc/render.h"
+#line 6 "C:/Users/stain/RsyncDemo/inc/render.h"
 #if _DEBUG
 #include "stdio.h"
 #endif
@@ -768,21 +768,21 @@ namespace TCC
 		device->CreateBlendState(&blend_desc, &blend_state);
 	}
 }
-#line 4 "C:/Projects/Demo/src/main.cpp"
-#line 1 "C:/Projects/Demo/inc/audio.h"
+#line 4 "C:/Users/stain/RsyncDemo/src/main.cpp"
+#line 1 "C:/Users/stain/RsyncDemo/inc/audio.h"
 
 
 bool Audio_Init();
 void Audio_Update();
 void Audio_Destroy();
-#line 5 "C:/Projects/Demo/src/main.cpp"
-#line 1 "C:/Projects/Demo/inc/mesh_pass.h"
+#line 5 "C:/Users/stain/RsyncDemo/src/main.cpp"
+#line 1 "C:/Users/stain/RsyncDemo/inc/mesh_pass.h"
 
-#line 3 "C:/Projects/Demo/inc/mesh_pass.h"
-#line 4 "C:/Projects/Demo/inc/mesh_pass.h"
-#line 1 "C:/Projects/Demo/inc/mesh.h"
+#line 3 "C:/Users/stain/RsyncDemo/inc/mesh_pass.h"
+#line 4 "C:/Users/stain/RsyncDemo/inc/mesh_pass.h"
+#line 1 "C:/Users/stain/RsyncDemo/inc/mesh.h"
 
-#line 3 "C:/Projects/Demo/inc/mesh.h"
+#line 3 "C:/Users/stain/RsyncDemo/inc/mesh.h"
 
 struct Triangle {
 	float3 p[3];
@@ -813,11 +813,11 @@ int PolygoniseTriangle(const GridCell& gc, float isosurface, Triangle* triangle,
 int Polygonise(const GridCell& gc, float isosurface, Triangle* triangles);
 float3 CalcNormal(const float3& p, SDF_Func sdf);
 void GenerateMesh(int resolution, float cell_size, const float3& origin, SDF_Func sdf, Mesh* out_mesh);
-#line 5 "C:/Projects/Demo/inc/mesh_pass.h"
-#line 1 "C:/Projects/Demo/inc/shaders/cube_shader.h"
+#line 5 "C:/Users/stain/RsyncDemo/inc/mesh_pass.h"
+#line 1 "C:/Users/stain/RsyncDemo/inc/shaders/cube_shader.h"
 
 static const char g_cube_src[] = R"SMOL(cbuffer ConstantBuffer:register(b0){row_major float4x4 f;row_major float4x4 C;row_major float4x4 M;float L;float N;float S;float B;float A;float v;float p;float E;float3 G;uint I;uint O;uint P;float R;float Q;};struct K{float3 t;float3 o;float a;};struct J{float3 f:POS;float3 l:NRM;};struct H{float4 f:SV_POSITION;float4 r:COL;};H vs_main(J m){H L;L.f=mul(mul(mul(float4(m.f,1),f),C),M);L.r=float4(m.l*.5+.5,1);return L;}float4 ps_main(H L):SV_TARGET{return L.r;})SMOL";
-#line 6 "C:/Projects/Demo/inc/mesh_pass.h"
+#line 6 "C:/Users/stain/RsyncDemo/inc/mesh_pass.h"
 
 static ID3D11VertexShader* vs = nullptr;
 static ID3D11PixelShader* ps = nullptr;
@@ -864,14 +864,14 @@ void DrawMesh()
     // draw yo shit here
     context->DrawIndexed(s_sphere.index_count, 0, 0);
 }
-#line 6 "C:/Projects/Demo/src/main.cpp"
-#line 1 "C:/Projects/Demo/inc/text.h"
+#line 6 "C:/Users/stain/RsyncDemo/src/main.cpp"
+#line 1 "C:/Users/stain/RsyncDemo/inc/text.h"
 
-#line 3 "C:/Projects/Demo/inc/text.h"
-#line 4 "C:/Projects/Demo/inc/text.h"
-#line 1 "C:/Projects/Demo/inc/texture.h"
+#line 3 "C:/Users/stain/RsyncDemo/inc/text.h"
+#line 4 "C:/Users/stain/RsyncDemo/inc/text.h"
+#line 1 "C:/Users/stain/RsyncDemo/inc/texture.h"
 
-#line 1 "C:/Projects/Demo/inc/common.h"
+#line 1 "C:/Users/stain/RsyncDemo/inc/common.h"
 
 
 #define S_INL __forceinline
@@ -886,7 +886,7 @@ using f64 = double;
 #define ALIN 0 // SMOL_TODO: allen add some cmake flag to enable this just for your macbook shit pls
 
 #ifdef _DEBUG
-#line 16 "C:/Projects/Demo/inc/common.h"
+#line 16 "C:/Users/stain/RsyncDemo/inc/common.h"
 #include "stdio.h"
 static inline void DebugPrint(const char* format, ...)
 {
@@ -900,8 +900,8 @@ static inline void DebugPrint(const char* format, ...)
     OutputDebugStringA(buffer);
 }
 #endif
-#line 3 "C:/Projects/Demo/inc/texture.h"
-#line 4 "C:/Projects/Demo/inc/texture.h"
+#line 3 "C:/Users/stain/RsyncDemo/inc/texture.h"
+#line 4 "C:/Users/stain/RsyncDemo/inc/texture.h"
 
 enum class TextureType : u32 {
 	None = 0,
@@ -913,11 +913,11 @@ void GenerateText(const int2& res, const int2& pos, const u32 size, const char* 
 void GenerateWorley(const u32 res, u16* out_tex_data);
 void GenerateErosion(const u32 res, u16* out_tex_data);
 void GenerateWeather(const u32 res, u16* out_tex_data);
-#line 5 "C:/Projects/Demo/inc/text.h"
-#line 1 "C:/Projects/Demo/inc/shaders/texquad_shader.h"
+#line 5 "C:/Users/stain/RsyncDemo/inc/text.h"
+#line 1 "C:/Users/stain/RsyncDemo/inc/shaders/texquad_shader.h"
 
 static const char g_texquad_src[] = R"SMOL(struct C{float2 t:POS;float2 r:TEX;};struct D{float4 t:SV_Position;float2 r:TEXCOORD;};Texture2D p:register(t0);SamplerState s:register(s0);D vs_main(C p){D S;S.t=float4(p.t,0.,1.);S.r=p.r;return S;}float4 ps_main(D S):SV_Target{return p.Sample(s,S.r);})SMOL";
-#line 6 "C:/Projects/Demo/inc/text.h"
+#line 6 "C:/Users/stain/RsyncDemo/inc/text.h"
 
 static ID3D11VertexShader* quad_vs = nullptr;
 static ID3D11PixelShader* quad_ps = nullptr;
@@ -971,12 +971,12 @@ void DrawTextQuad()
     context->IASetVertexBuffers(0, 1, &quad_vbuf, &quad_stride, &offset);
     context->Draw(quad_num_verts, 0);
 }
-#line 7 "C:/Projects/Demo/src/main.cpp"
-#line 1 "C:/Projects/Demo/inc/grass.h"
+#line 7 "C:/Users/stain/RsyncDemo/src/main.cpp"
+#line 1 "C:/Users/stain/RsyncDemo/inc/grass.h"
 
-#line 3 "C:/Projects/Demo/inc/grass.h"
-#line 4 "C:/Projects/Demo/inc/grass.h"
-#line 1 "C:/Projects/Demo/inc/shaders/grass_shader.h"
+#line 3 "C:/Users/stain/RsyncDemo/inc/grass.h"
+#line 4 "C:/Users/stain/RsyncDemo/inc/grass.h"
+#line 1 "C:/Users/stain/RsyncDemo/inc/shaders/grass_shader.h"
 
 static const char g_grass_src[] = R"SMOL(cbuffer ConstantBuffer:register(b0){row_major float4x4 f;row_major float4x4 u;row_major float4x4 l;float y;float n;float a;float z;float c;float p;float C;float x;float3 M;uint s;uint D;uint d;float S;float F;};struct A{float3 t;float3 o;float l;};bool t(A f,float4 u){return dot(u.xyz,f.t)+u.w>=-dot(abs(u.xyz),f.o)-length(u.xz)*f.l;}bool e(A f,float4x4 u){float4 l=u[0],y=u[1],p=u[2],x=u[3];return!t(f,x+l)?false:!t(f,x-l)?false:!t(f,x+y)?false:!t(f,x-y)?false:!t(f,p)?false:t(f,x-p);}float r(uint f){f=(f^61u^f>>16u)*9u;f=(f^f>>4u)*668265261u;f^=f>>15u;return float(f)/4294967296.;}float2 h(uint2 f){return(f+.5-float2(c,p)*.5)*a;}float m(float f){return pow(f,2.);}float w(float f){return 2.*acos(-1.)*f;}float b(float2 f){int2 u=int2(floor(f));f=frac(f);f=f*f*(3.-2.*f);return lerp(lerp(r(uint(u.x+u.y*57)),r(uint(u.x+1+u.y*57)),f.x),lerp(r(uint(u.x+(u.y+1)*57)),r(uint(u.x+1+(u.y+1)*57)),f.x),f.y);}float3 v(float3 f){float u=w(b(f.xz*.05+.05*z)),l=b(f.xz*.25+z*S);l=m(sin(m(l)))*1.25*F;return float3(cos(u),0,sin(u))*l;}void i(float3 f,inout float3 u,inout float3 l,float y){float3 z=u-f,x=l-u;y/=(2.*length(l-f)+(length(z)+length(x)))/3.;u=f+z*y;l=u+x*y;}struct B{float2 a;float f;float e;};
 #ifdef CS
@@ -990,7 +990,7 @@ StructuredBuffer<B> E:register(t0);struct H{float4 r:SV_Position;float u:TEXCOOR
 #endif
 H vs_main(uint f:SV_InstanceID,uint e:SV_VertexID){B F=E[f];uint2 z=F.a;uint x=F.f+e/MAX_VERTS,p=e%MAX_VERTS;float s=(p>>1)/float(MAX_VERTS/2),S=saturate(F.e-x),C=min(D/F.e,7.);C=n*(1.-s)*C*S;x=z.x*73856093u^z.y*19349669u^x*83492791u;float2 c=h(z)+(float2(r(x),r(x+1u))-.5)*a;float d=r(x^2654435769u)*2.*acos(-1.);float3 m=float3(c.x,0,c.y),b=m+float3(0,y*.5,0),G=float3(cos(d),0,sin(d)),t=m+float3(0,1,0)*y+G*y*(.3+.4*r(x^2246822507u))+v(m);i(m,b,t,y);float3 w=lerp(m,lerp(lerp(m,b,s),lerp(b,t,s),s),S),A=float3(-G.z,0,G.x);G=normalize(lerp(b-m,t-b,s));b=cross(A,G);m=normalize(M-w);d=saturate(dot(b.xz,m.xz));w+=A*(p&1?1:-1)*C*.5+normalize(cross(m,b))*(1.-pow(d,4.))*C;H I;I.r=mul(mul(float4(w,1),u),l);I.u=s;return I;}float4 ps_main(H f):SV_TARGET{float3 u=float3(.05,.2,.01),l=float3(.5,.5,.1);u=lerp(u,l,pow(f.u,4.));return float4(u,1);}
 #endif)SMOL";
-#line 5 "C:/Projects/Demo/inc/grass.h"
+#line 5 "C:/Users/stain/RsyncDemo/inc/grass.h"
 
 static ID3D11VertexShader* grass_vs = nullptr;
 static ID3D11VertexShader* grass_far_vs = nullptr;
@@ -1136,27 +1136,27 @@ void DrawGrass()
     context->PSSetShader(ground_ps, nullptr, 0);
     context->Draw(6, 0);
 }
-#line 8 "C:/Projects/Demo/src/main.cpp"
-#line 1 "C:/Projects/Demo/inc/shaders/ground_shader.h"
+#line 8 "C:/Users/stain/RsyncDemo/src/main.cpp"
+#line 1 "C:/Users/stain/RsyncDemo/inc/shaders/ground_shader.h"
 
 static const char g_ground_src[] = R"SMOL(cbuffer ConstantBuffer:register(b0){row_major float4x4 f;row_major float4x4 D;row_major float4x4 C;float m;float A;float B;float v;float b;float p;float E;float G;float3 I;uint P;uint R;uint Q;float O;float N;};struct M{float3 t;float3 o;float a;};float4 vs_main(uint f:SV_VertexID):SV_Position{uint m=f<3?f:6-f;float2 v=(float2(m&1,m>>1)-.5)*float2(b,p)*B;return mul(mul(float4(v.x,0,v.y,1),D),C);}float4 ps_main():SV_TARGET{return float4(.05,.2,.01,1);})SMOL";
-#line 9 "C:/Projects/Demo/src/main.cpp"
-#line 1 "C:/Projects/Demo/inc/clouds.h"
+#line 9 "C:/Users/stain/RsyncDemo/src/main.cpp"
+#line 1 "C:/Users/stain/RsyncDemo/inc/clouds.h"
 
-#line 3 "C:/Projects/Demo/inc/clouds.h"
-#line 4 "C:/Projects/Demo/inc/clouds.h"
-#line 1 "C:/Projects/Demo/inc/shaders/noisetex_shader.h"
+#line 3 "C:/Users/stain/RsyncDemo/inc/clouds.h"
+#line 4 "C:/Users/stain/RsyncDemo/inc/clouds.h"
+#line 1 "C:/Users/stain/RsyncDemo/inc/shaders/noisetex_shader.h"
 
 static const char g_noisetex_src[] = R"SMOL(RWTexture3D<float4> f,l;float p(uint f){f=(f^61u^f>>16u)*9u;f=(f^f>>4u)*668265261u;f^=f>>15u;return float(f)/4294967296.;}float3 e(float3 f){uint3 d=uint3(f);uint x=d.x*73856093u^d.y*19349663u^d.z*83492791u;return float3(p(x),p(x+1u),p(x+2u));}float d(float3 f){float3 d=floor(f);f=frac(f);f=f*f*(float3(3.,3.,3.)-float3(2.,2.,2.)*f);float x=d.x+d.y*57.+113.*d.z;return lerp(lerp(lerp(p(x),p(x+1.),f.x),lerp(p(x+57.),p(x+58.),f.x),f.y),lerp(lerp(p(x+113.),p(x+114.),f.x),lerp(p(x+170.),p(x+171.),f.x),f.y),f.z);}float r(float3 f,float x){float3 l=fmod(floor(f),x);f=frac(f);f=f*f*f*(f*(f*6.-15.)+10.);float p=d(l+float3(0,0,0)),s=d(fmod(l+float3(1,0,0),x)),i=d(fmod(l+float3(0,1,0),x)),D=d(fmod(l+float3(1,1,0),x)),u=d(fmod(l+float3(0,0,1),x)),I=d(fmod(l+float3(1,0,1),x)),a=d(fmod(l+float3(0,1,1),x));x=d(fmod(l+float3(1,1,1),x));return lerp(lerp(lerp(p,s,f.x),lerp(i,D,f.x),f.y),lerp(lerp(u,I,f.x),lerp(a,x,f.x),f.y),f.z);}float c(float3 f){float x=8.,l=0.,s=0.,d=.5;for(int p=0;p++<4.;){float c=r(f*x,x);l+=c*d;s+=d;d*=.5;x*=2.;}return saturate(l/s);}float s(float3 f,float x){f*=x;float3 d=floor(f);float l=1e10;for(int s=-1;s<=1;s++)for(int p=-1;p<=1;p++)for(int i=-1;i<=1;i++){float3 u=d+float3(i,p,s);u=f-u-e(u-x*floor(u/x));l=min(l,dot(u,u));}return saturate(sqrt(l));}[numthreads(8,8,8)]void cs_main(uint3 x:SV_DispatchThreadID){float3 u=float3(x)/128.;float d=c(u),p=1.-s(u,8.),D=1.-s(u,32.),I=1.-s(u,56.),i=1.-s(u,4.),a=1.-s(u,8.),y=1.-s(u,16.),z=1.-s(u,32.);i=1.-s(u,64.);f[x]=float4(saturate(p*.625+D*.25+I*.125+d*(1.-p*.625-D*.25-I*.125)),saturate(a*.625+y*.25+z*.125),saturate(y*.625+z*.25+i*.125),saturate(z*.75+i*.25));if(all(x<32u)){float3 f=float3(x)/32.;float u=1.-s(f,4.),p=1.-s(f,8.),i=1.-s(f,16.),d=1.-s(f,32.);l[x]=float4(saturate(u*.625+p*.25+i*.125),saturate(p*.625+i*.25+d*.125),saturate(i*.75+d*.25),1.);}})SMOL";
-#line 5 "C:/Projects/Demo/inc/clouds.h"
-#line 1 "C:/Projects/Demo/inc/shaders/cloud_shader.h"
+#line 5 "C:/Users/stain/RsyncDemo/inc/clouds.h"
+#line 1 "C:/Users/stain/RsyncDemo/inc/shaders/cloud_shader.h"
 
 static const char g_cloud_src[] = R"SMOL(cbuffer ConstantBuffer:register(b0){row_major float4x4 f;row_major float4x4 c;row_major float4x4 C;float n;float l;float m;float s;float w;float x;float y;float k;float3 B;uint D;uint I;uint L;float e;float z;};struct O{float3 t;float3 a;float o;};cbuffer CloudCBuf:register(b1){row_major float4x4 N;row_major float4x4 M;float3 d;float3 i;float3 b;float3 a;};Texture2D<float> F;Texture3D<float4> E,u;Texture2D<float4> A;RWTexture2D<float4> r;SamplerState G;static const float3 H=float3(.5,.5,.5),J=float3(.05,.05,.05),K=max(H+J,float3(1e-6,1e-6,1e-6));static const float P=1./128.,Q=1./256.;static const float3 R=float3(1.,.95,.85),S=float3(.45,.55,.7);float2 p(float3 f,float3 y){float3 i=(b-f)*y;y=(a-f)*y;f=min(i,y);i=max(i,y);float G=max(0,max(max(f.x,f.y),f.z));return float2(G,max(0,min(i.x,min(i.y,i.z))-G));}float t(float f,float y){float i=f*f;return 1./12.566*((1.-i)/pow(1.+i-2.*f*y,1.5));}float T(float f,float y,float i,float x,float G){return x+(f-y)/(i-y)*(G-x);}float U(float f){return saturate((f-b.y)/(a.y-b.y));}float V(float3 f){float i=s*e;float3 y=float3(i,0,i*.3)*.05,m=float3(i,i*.1,i*.3)*.05,x=float3(i*.4,-i,i*.1)*z*.05;float4 r=A.SampleLevel(G,f.xz*Q+y.xz,0);i=r.x;if(i<.2)return 0.;float c=U(f.y),n=saturate(T(c,0.,.1,0.,1.))*saturate(T(c,.2,.3,1.,0.)),b=saturate(T(c,0.,.15,0.,1.))*saturate(T(c,.7,1.,1.,0.));n=lerp(n,b,r.y);if(n<=0.)return 0.;r=E.SampleLevel(G,f*.005+m,0);b=dot(r.yzw,float3(.625,.25,.125));float t=lerp(.65,-.1,i);b=saturate(T(r.x,max(b-1.,t),1.,0.,1.));b=saturate(T(b,1.-i,1.,0.,1.));b*=n;if(b<=0.)return 0.;t=dot(u.SampleLevel(G,f*P+x,0).xyz,float3(.625,.25,.125));t=lerp(t,1.-t,saturate(c*5.));c=1.-b;t=b-(1.-t)*c*c*c*.35;return max(0.,t)*.2;}float3 W(float f,float y){float3 i=0.;float c=1.,m=1.,b=1.;for(int r=0;r<4;r++){float s=lerp(t(-.1*b,y),t(.3*b,y),.7);i+=m*s*exp(-f*K*c*.3);c*=.2;m*=.5;b*=.5;}return i;}float3 X(float3 f,float y,float c){float3 b=normalize(i);float x=p(f,1/b).y/8,m=0.;f+=b*x*(c-1.);for(int r=0;r<8;r++)f+=b*x,m+=V(f)*x;b=W(m,y);f=2.*(1.-exp(-m*2.*K));return lerp(b*f,b,.5+.5*y);}[numthreads(8,8,1)]void cs_main(uint3 f:SV_DispatchThreadID){if(f.x>=1920||f.y>=1080)return;float2 m=(float2(f.xy)+.5)/float2(1920.,1080.),b=m*2.-1.;b.y=-b.y;float4 c=mul(float4(b,1.,1.),N);c.xyz/=c.w;float3 y=normalize(c.xyz),x=d;y=normalize(mul(float4(y,0.),M).xyz);b=p(x,1/y);float s=max(0.,min(min(1e2/(1e3-F.SampleLevel(G,m,0)*999.9)-b.x,b.y),9e2-b.x));if(s<=0.)return;c=r[f.xy];s/=64;float n=frac(52.9829189*frac(.06711056*float(f.x)+.00583715*float(f.y)));float3 l=normalize(i);float z=dot(y,l),Q=.4+lerp(t(-.3,z),t(.6,z),.5);l=0.;float3 T=1.;float e=b.x+s*n;for(int D=0;D<64;D++){float3 f=x+y*e;float i=1.-saturate((e-550.)/350.);i*=V(f);if(i>0.){float3 c=R*6.*Q*X(f,z,n)+S*lerp(.4,1.,U(f.y)),y=exp(-i*s*K);l+=T*c*(1.-y);T*=y;if(all(T<.01)){T=0.;break;}}e+=s;}T=l+c.xyz*T;r[f.xy]=float4(T,c.w);})SMOL";
-#line 6 "C:/Projects/Demo/inc/clouds.h"
-#line 1 "C:/Projects/Demo/inc/shaders/weather_shader.h"
+#line 6 "C:/Users/stain/RsyncDemo/inc/clouds.h"
+#line 1 "C:/Users/stain/RsyncDemo/inc/shaders/weather_shader.h"
 
 static const char g_weather_src[] = R"SMOL(cbuffer ConstantBuffer:register(b0){row_major float4x4 f;row_major float4x4 u;row_major float4x4 l;float c;float s;float C;float z;float B;float D;float I;float R;float3 S;uint T;uint Q;uint P;float O;float N;};struct M{float3 t;float3 o;float f;};RWTexture2D<float4> r;float p(uint f){f=(f^61u^f>>16u)*9u;f=(f^f>>4u)*668265261u;f^=f>>15u;return float(f)/4294967296.;}float d(float3 f){float3 d=floor(f);f=frac(f);f=f*f*(float3(3.,3.,3.)-float3(2.,2.,2.)*f);float l=d.x+d.y*57.+113.*d.z;return lerp(lerp(lerp(p(l),p(l+1.),f.x),lerp(p(l+57.),p(l+58.),f.x),f.y),lerp(lerp(p(l+113.),p(l+114.),f.x),lerp(p(l+170.),p(l+171.),f.x),f.y),f.z);}float e(float3 f,float l){float3 p=fmod(floor(f),l);f=frac(f);f=f*f*f*(f*(f*6.-15.)+10.);float b=d(p+float3(0,0,0)),i=d(fmod(p+float3(1,0,0),l)),u=d(fmod(p+float3(0,1,0),l)),B=d(fmod(p+float3(1,1,0),l)),C=d(fmod(p+float3(0,0,1),l)),D=d(fmod(p+float3(1,0,1),l)),I=d(fmod(p+float3(0,1,1),l));l=d(fmod(p+float3(1,1,1),l));return lerp(lerp(lerp(b,i,f.x),lerp(u,B,f.x),f.y),lerp(lerp(C,D,f.x),lerp(I,l,f.x),f.y),f.z);}float b(float3 f,float l,int x){float p=0.,u=0.,d=.5;for(int r=0;r++<x;){float b=e(f*l,l);p+=b*d;u+=d;d*=.5;l*=2.;}return saturate(p/u);}[numthreads(8,8,1)]void cs_main(uint2 f:SV_DispatchThreadID){float2 l=float2(f.xy)/512.;float p=b(float3(l,1),4.,6.);p=saturate((p-.45)*4.);float u=saturate(b(float3(l+float2(.3,.7),1),2.,4.)*2.-.3);r[f.xy]=float4(p,u,0.,1.);})SMOL";
-#line 7 "C:/Projects/Demo/inc/clouds.h"
+#line 7 "C:/Users/stain/RsyncDemo/inc/clouds.h"
 
 static ID3D11ComputeShader* cloud_noise_cs = nullptr;
 static ID3D11ComputeShader* cloud_cs = nullptr;
@@ -1253,15 +1253,15 @@ void DrawClouds()
     context->CSSetShaderResources(0, 1, &view);
     context->CSSetUnorderedAccessViews(0, 1, null_uavs, nullptr);
 }
-#line 10 "C:/Projects/Demo/src/main.cpp"
-#line 1 "C:/Projects/Demo/inc/fxaa.h"
+#line 10 "C:/Users/stain/RsyncDemo/src/main.cpp"
+#line 1 "C:/Users/stain/RsyncDemo/inc/fxaa.h"
 
-#line 3 "C:/Projects/Demo/inc/fxaa.h"
-#line 4 "C:/Projects/Demo/inc/fxaa.h"
-#line 1 "C:/Projects/Demo/inc/shaders/fxaa_shader.h"
+#line 3 "C:/Users/stain/RsyncDemo/inc/fxaa.h"
+#line 4 "C:/Users/stain/RsyncDemo/inc/fxaa.h"
+#line 1 "C:/Users/stain/RsyncDemo/inc/shaders/fxaa_shader.h"
 
 static const char g_fxaa_src[] = R"SMOL(Texture2D<float4> f:register(t0);RWTexture2D<float4> c:register(u0);SamplerState x:register(s0);static const float b[12]={1.,1.,1.,1.,1.,1.,1.5,2.,2.,2.,2.,4.};float s(float3 x){return sqrt(dot(x,float3(.299,.587,.114)));}float l(float2 z){return s(f.SampleLevel(x,z,0).xyz);}[numthreads(8,8,1)]void cs_main(uint3 m:SV_DispatchThreadID){uint z,i;f.GetDimensions(z,i);float2 r=1/float2(z,i);const float2 a=(float2(m.xy)+.5)*r;const float3 y=f.SampleLevel(x,a,0).xyz;const float D=s(y),u=s(f.SampleLevel(x,a,0,int2(0,-1)).xyz),G=s(f.SampleLevel(x,a,0,int2(0,1)).xyz),S=s(f.SampleLevel(x,a,0,int2(-1,0)).xyz),I=s(f.SampleLevel(x,a,0,int2(1,0)).xyz),K=max(D,max(max(u,G),max(S,I))),d=K-min(D,min(min(u,G),min(S,I)));if(d<max(.004,K*.02)){c[m.xy]=float4(y,1.);return;}const float t=s(f.SampleLevel(x,a,0,int2(-1,-1)).xyz),F=s(f.SampleLevel(x,a,0,int2(1,-1)).xyz),E=s(f.SampleLevel(x,a,0,int2(-1,1)).xyz),n=s(f.SampleLevel(x,a,0,int2(1,1)).xyz),B=u+G,A=S+I,C=t+E,H=F+n;const bool J=abs(-2.*S+C)+abs(-2.*D+B)*2.+abs(-2.*I+H)>=abs(-2.*u+(t+F))+abs(-2.*D+A)*2.+abs(-2.*G+(E+n));const float L=J?u:S,M=J?G:I,N=abs(L-D),O=abs(M-D);const bool P=N>=O;const float Q=.25*max(N,O),R=.5*((P?L:M)+D);float T=J?r.y:r.x;T=P?-T:T;const float2 U=J?float2(0.,T):float2(T,0.),V=J?float2(r.x,0.):float2(0.,r.y),W=a+U*.5;float2 X=W-V,Y=W+V;float Z=l(X)-R,_=l(Y)-R;bool e=abs(Z)>=Q,g=abs(_)>=Q;[loop]for(int p=1;p<12&&!(e&&g);p++){if(!e)X-=V*b[p],Z=l(X)-R,e=abs(Z)>=Q;if(!g)Y+=V*b[p],_=l(Y)-R,g=abs(_)>=Q;}const float h=J?a.x-X.x:a.y-X.y,j=J?Y.x-a.x:Y.y-a.y,k=h<j?Z:_,o=smoothstep(0.,1.,abs((2.*(B+A)+C+H)/12.-D)/d);c[m.xy]=float4(f.SampleLevel(x,a+U*max(k<0.!=D<R?.5-min(h,j)/(h+j):0.,o*o*.75),0).xyz,1.);})SMOL";
-#line 5 "C:/Projects/Demo/inc/fxaa.h"
+#line 5 "C:/Users/stain/RsyncDemo/inc/fxaa.h"
 
 static ID3D11ComputeShader* fxaa_cs = nullptr;
 
@@ -1294,7 +1294,7 @@ void DrawFXAA()
     ID3D11UnorderedAccessView* null_uav = nullptr;
     context->CSSetUnorderedAccessViews(0, 1, &null_uav, nullptr);
 }
-#line 11 "C:/Projects/Demo/src/main.cpp"
+#line 11 "C:/Users/stain/RsyncDemo/src/main.cpp"
 
 static ID3D11Device* device = nullptr;
 static ID3D11DeviceContext* context = nullptr;

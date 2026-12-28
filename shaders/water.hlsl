@@ -2,6 +2,7 @@
 cbuffer WaterCBuf : register(b1)
 {
     row_major float4x4 PlaneModel;
+    row_major float4x4 InvTransposedPlaneModel;
     // vertex shader part
     float VtxFreq;
     float VtxAmp;
@@ -104,7 +105,7 @@ struct VSOutput
 
 float3 ObjectToWorldNormal(float3 normal)
 {
-    return normalize(mul((float3x3)transpose(PlaneModel), normal));
+    return normalize(mul((float3x3) InvTransposedPlaneModel, normal));
 }
 
 VSOutput vs_main(VSInput input)
@@ -117,8 +118,9 @@ VSOutput vs_main(VSInput input)
     n.xy = fbm.yz;
     float4 new_pos = input.position + float4(h, 0.f);
     o.world_pos = mul(new_pos, PlaneModel);
-    o.position = mul(o.world_pos, (float3x3) mul(view, proj));;
-    o.normal = normalize(ObjectToWorldNormal(normalize(float3(-n.x, 1.f, -n.y))));
+    o.position = mul(o.world_pos, mul(view, proj));;
+    float3 tmp_n = normalize(float3(-n.x, 1.f, -n.y));
+    o.normal = normalize(ObjectToWorldNormal(tmp_n));
     return o;
 }
 

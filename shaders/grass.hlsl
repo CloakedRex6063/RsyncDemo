@@ -1,4 +1,5 @@
 #include "common.hlsl"
+#include "pbr.hlsl"
 
 float2 PatchCenter(uint2 tile)
 {
@@ -105,6 +106,10 @@ struct PixelDesc
 {
     float4 position : SV_Position;
     float uv : TEXCOORD0;
+    float3 normal : NORMAL;
+    float3 bulge : BULGE;
+    float3 to_camera : CAMERA;
+    nointerpolation float variation : VARIATION;
 };
 
 #ifdef FAR_BLADES
@@ -131,6 +136,7 @@ PixelDesc vs_main(uint i_id : SV_InstanceID, uint v_id : SV_VertexID)
     uint seed_position = tile.x * 73856093u ^ tile.y * 19349669u ^ blade * 83492791u;
     uint seed_rotation = seed_position ^ 0x9E3779B9u;
     uint seed_height   = seed_position ^ 0x85EBCA6Bu;
+    uint seed_variation = seed_position ^ 0xC2B2AE35u;
 
     float2 xz = PatchCenter(tile) + RandomPointInSquare(seed_position, spacing);
     float rotation = Hash(seed_rotation) * 2.0 * PI;
@@ -159,15 +165,27 @@ PixelDesc vs_main(uint i_id : SV_InstanceID, uint v_id : SV_VertexID)
     PixelDesc output;
     output.position = mul(mul(float4(pos, 1), view), proj);
     output.uv = t;
+    output.normal = normalize(normal);
+    // Gives a nice round look to the blade
+    output.bulge = side_direction * side * 0.5 * (1.0 - t);
+    output.to_camera = camera_position - pos;
+    output.variation = Hash(seed_variation);
     return output;
 }
 
 float4 ps_main(PixelDesc pixel) : SV_TARGET
 {
-    float3 base_color = float3(0.05, 0.2, 0.01);
-    float3 tip_color = float3(0.5, 0.5, 0.1);
-    float3 grass_color = lerp(base_color, tip_color, pow(pixel.uv, 4.0));
-    return float4(grass_color, 1);
+    Surface surface;
+    surface.view_direction = normalize(pixel.to_camera);
+    float facing = dot(pixel.normal, surface.view_direction) < 0.0 ? -1.0 : 1.0;
+    surface.normal = normalize(pixel.normal * facing + pixel.bulge);
+    float3 tip_albedo = lerp(float3(0.42, 0.36, 0.14), float3(0.2, 0.22, 0.04), pixel.variation);
+    surface.albedo = lerp(GRASS_ROOT_ALBEDO, tip_albedo, pixel.uv * pixel.uv);
+    surface.roughness = lerp(0.45, 0.8, saturate(length(pixel.to_camera) / 60.0)) + (pixel.variation - 0.5) * 0.2;
+    surface.metallic = 0.0;
+    surface.occlusion = lerp(GRASS_ROOT_OCCLUSION, 1.0, pixel.uv);
+
+    return float4(SimpleTonemap(ShadeSurface(surface)), 1);
 }
 
 #endif

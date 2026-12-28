@@ -179,7 +179,7 @@ float4 ps_main(PixelDesc pixel) : SV_TARGET
     surface.view_direction = normalize(pixel.to_camera);
     float facing = dot(pixel.normal, surface.view_direction) < 0.0 ? -1.0 : 1.0;
     surface.normal = normalize(pixel.normal * facing + pixel.bulge);
-    float3 tip_albedo = lerp(float3(0.42, 0.36, 0.14), float3(0.2, 0.22, 0.04), pixel.variation);
+    float3 tip_albedo = lerp(float3(0.36, 0.66, 0.01), float3(0.2, 0.5, 0.005), pixel.variation);
     surface.albedo = lerp(GRASS_ROOT_ALBEDO, tip_albedo, pixel.uv * pixel.uv);
     surface.roughness = lerp(0.45, 0.8, saturate(length(pixel.to_camera) / 60.0)) + (pixel.variation - 0.5) * 0.2;
     surface.metallic = 0.0;

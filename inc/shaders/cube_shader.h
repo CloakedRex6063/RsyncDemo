@@ -1,2 +1,0 @@
-#pragma once
-static const char g_cube_src[] = R"SMOL(cbuffer ConstantBuffer:register(b0){row_major float4x4 f;row_major float4x4 C;row_major float4x4 M;float L;float N;float S;float c;float A;float v;float p;float B;float3 E;uint G;uint I;uint O;float P;float Q;};struct K{float3 t;float3 o;float a;};static const float3 J=float3(.02,.06,.01);struct H{float3 f:POS;float3 l:NRM;};struct F{float4 f:SV_POSITION;float4 r:COL;};F vs_main(H c){F s;s.f=mul(mul(mul(float4(c.f,1),f),C),M);s.r=float4(c.l*.5+.5,1);return s;}float4 ps_main(F c):SV_TARGET{return c.r;})SMOL";

@@ -138,8 +138,23 @@ namespace TCC
 	void CreateVertexShader()
 	{
 		ID3DBlob* blob;
-		D3DCompile(src, sizeof(src) - 1, nullptr, nullptr, nullptr, "vs_main", "vs_5_0", 0, 0, &blob, nullptr);
-		device->CreateVertexShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &shader);
+#ifndef _DEBUG
+	    D3DCompile(src, sizeof(src) - 1, nullptr, nullptr, nullptr, "vs_main", "vs_5_0", 0, 0, &blob, nullptr);
+	    device->CreateVertexShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &shader);
+#else
+    ID3DBlob* e = nullptr;
+    HRESULT hr = D3DCompile(src, sizeof(src) - 1, nullptr, nullptr, nullptr, "vs_main", "vs_5_0", D3D10_SHADER_DEBUG, 0u, &blob, &e);
+    if (FAILED(hr)) {
+        char message[4096];
+        sprintf(message, "unknown compiler error");
+        if (e != NULL) sprintf(message, "%s", (char*)e->GetBufferPointer());
+        MessageBoxA(nullptr, message, "Shader Error", MB_OK);
+    }
+    else {
+        device->CreateVertexShader((DWORD*)blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &shader);
+    }
+    if (e) e->Release();
+#endif
 		static D3D11_INPUT_ELEMENT_DESC desc[] = {
 			{
 				"POS", 0,
@@ -175,7 +190,23 @@ namespace TCC
 	void CreateVertexShader(const D3D_SHADER_MACRO* macros = nullptr)
 	{
 		ID3DBlob* blob;
-		D3DCompile(src, sizeof(src) - 1, nullptr, macros, nullptr, "vs_main", "vs_5_0", 0, 0, &blob, nullptr);
+#ifndef _DEBUG
+	    D3DCompile(src, sizeof(src) - 1, nullptr, macros, nullptr, "vs_main", "vs_5_0", 0, 0, &blob, nullptr);
+	    device->CreateVertexShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &shader);
+#else
+    ID3DBlob* e = nullptr;
+    HRESULT hr = D3DCompile(src, sizeof(src) - 1, nullptr, macros, nullptr, "vs_main", "vs_5_0", D3D10_SHADER_DEBUG, 0u, &blob, &e);
+    if (FAILED(hr)) {
+        char message[4096];
+        sprintf(message, "unknown compiler error");
+        if (e != NULL) sprintf(message, "%s", (char*)e->GetBufferPointer());
+        MessageBoxA(nullptr, message, "Shader Error", MB_OK);
+    }
+    else {
+        device->CreateVertexShader((DWORD*)blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &shader);
+    }
+    if (e) e->Release();
+#endif
 		device->CreateVertexShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &shader);
 	}
 
@@ -183,8 +214,23 @@ namespace TCC
 	void CreatePixelShader()
 	{
 		ID3DBlob* blob;
-		D3DCompile(src, sizeof(src) - 1, nullptr, nullptr, nullptr, "ps_main", "ps_5_0", 0, 0, &blob, nullptr);
-		device->CreatePixelShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &shader);
+#ifndef _DEBUG
+	    D3DCompile(src, sizeof(src) - 1, nullptr, nullptr, nullptr, "ps_main", "ps_5_0", 0, 0, &blob, nullptr);
+	    device->CreatePixelShader(blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &shader);
+#else
+    ID3DBlob* e = nullptr;
+    HRESULT hr = D3DCompile(src, sizeof(src) - 1, nullptr, nullptr, nullptr, "ps_main", "ps_5_0", D3D10_SHADER_DEBUG, 0u, &blob, &e);
+    if (FAILED(hr)) {
+        char message[4096];
+        sprintf(message, "unknown compiler error");
+        if (e != NULL) sprintf(message, "%s", (char*)e->GetBufferPointer());
+        MessageBoxA(nullptr, message, "Shader Error", MB_OK);
+    }
+    else {
+        device->CreatePixelShader((DWORD*)blob->GetBufferPointer(), blob->GetBufferSize(), nullptr, &shader);
+    }
+    if (e) e->Release();
+#endif
 	}
 
 	template<auto& context, auto& buffer, typename T>

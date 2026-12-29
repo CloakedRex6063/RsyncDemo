@@ -1,4 +1,6 @@
 #include "common.hlsl"
+// #include "pbr.hlsl"
+// CREDITS TO ACEROLA: https://github.com/GarrettGunnell/Water/blob/main/Assets/Shaders/Water.shader
 cbuffer WaterCBuf : register(b1)
 {
     row_major float4x4 PlaneModel;
@@ -30,6 +32,7 @@ cbuffer WaterCBuf : register(b1)
 
 static const float FREQ_MULT = .5f;
 static const float AMP_MULT = .2f;
+static const float NORMAL_STRENGTH = 1.f;
 
 float3 vtx_fbm(float3 v)
 {
@@ -40,7 +43,7 @@ float3 vtx_fbm(float3 v)
     float3 p = v;
     float amp_sum = 0.f;
     float h = 0.f;
-    float2 n = 0.f;
+    float2 n = float2(0.f, 0.f);
     for (int wave_idx = 0; wave_idx < WaveCount; wave_idx++)
     {
         float2 d = normalize(float2(cos(seed), sin(seed)));
@@ -68,7 +71,7 @@ float3 px_fbm(float3 v)
     float seed = PxSeed;
     float3 p = v;
     float h = 0.0f;
-    float2 n = 0.0f;	
+    float2 n = float2(0.0f, 0.0f);
     float amp_sum = 0.0f;
     for (int wi = 0; wi < WaveCount; ++wi)
     {
@@ -111,14 +114,16 @@ float3 ObjectToWorldNormal(float3 normal)
 VSOutput vs_main(VSInput input)
 {
     VSOutput o;
-    o.world_pos = mul(input.position, PlaneModel);
-    float3 h = 0.f, n = 0.f;
+    float4 world_pos = mul(float4(input.position, 1.), PlaneModel);
+    o.world_pos = world_pos.xyz;
+    float3 h = float3(0.f, 0.f, 0.f), n = float3(0.f, 0.f, 0.f);
     float3 fbm = vtx_fbm(o.world_pos);
     h.y = fbm.x;
     n.xy = fbm.yz;
     float3 new_pos = input.position + h;
-    o.world_pos = mul(new_pos, PlaneModel);
-    o.position = mul(o.world_pos, mul(view, proj));;
+    float4 new_world_pos = mul(float4(new_pos, 1.), PlaneModel);
+    o.world_pos = new_world_pos.xyz;
+    o.position = mul(new_world_pos, mul(view, proj));;
     float3 tmp_n = normalize(float3(-n.x, 1.f, -n.y));
     o.normal = normalize(ObjectToWorldNormal(tmp_n));
     return o;
@@ -126,6 +131,22 @@ VSOutput vs_main(VSInput input)
 
 float4 ps_main(VSOutput i) : SV_Target
 {
+    // SMOL_TODO: alin pls help
+    // float3 light_dir = -normalize(SUN_DIRECTION);
+    // float3 view_dir = normalize(camera_position - i.world_pos);
+    // float3 halfway_dir = normalize(light_dir + view_dir);
+    float3 h = float3(0.f, 0.f, 0.f), n = float3(0.f, 0.f, 0.f);
+    float3 fbm = px_fbm(i.world_pos);
+    h = fbm.x;
+    n.xy = fbm.yz;
+    float3 tmp_n = normalize(float3(-n.x, 1.f, -n.y));
+    n = normalize(ObjectToWorldNormal(tmp_n));
+    n.xz *= NORMAL_STRENGTH;
+    n = normalize(n);
+    // float ndotl = dot(light_dir, normal);
+    // float3 diff_reflect = DiffuseReflectance / PI;
+    // float3 diff = float3(1., 1., 1.) * ndotl * diff_reflect;
+    
     // SMOL_TODO: update this when we have lighting calcs
     return float4(0.f, 0.f, 1.f, 1.f);
 }

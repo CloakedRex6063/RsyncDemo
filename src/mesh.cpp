@@ -201,6 +201,8 @@ void GeneratePlane(uint2 res, Mesh* out_plane) {
 	if(!out_plane) return;
 	const int vtx_count = res.x * res.y;
 	const int idx_count = 2 * res.x * (res.y - 1) + 2 * (res.y - 2);
+	out_plane->vertex_count = vtx_count;
+	out_plane->index_count = idx_count;
 	out_plane->verts = (Vertex*)Arena_Alloc(&g_verts_arena, vtx_count * sizeof(Vertex));
 	out_plane->indices = (u32*)Arena_Alloc(&g_verts_arena, idx_count * sizeof(u32));
 

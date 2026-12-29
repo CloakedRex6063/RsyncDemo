@@ -16,19 +16,21 @@ OUT_DIR = ROOT / "inc" / "shaders"
 
 
 def minify(shader: Path, header: Path) -> None:
-    result = subprocess.run(
-        [str(MINIFIER), "--hlsl", "--format", "text",
-        "--no-overloading",
-        "--no-renaming-list", "vs_main,ps_main,cs_main",
-         "-o", "-", str(shader)],
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
-        sys.stderr.write(result.stderr)
-        raise SystemExit(f"shader_minifier failed on {shader}")
+    #result = subprocess.run(
+    #    [str(MINIFIER), "--hlsl", "--format", "text",
+    #    "--no-overloading",
+    #    # "--no-renaming-list", "vs_main,ps_main,cs_main",
+    #    "--no-renaming",
+    #    "--no-remove-unused",
+    #     "-o", "-", str(shader)],
+    #    capture_output=True,
+    #    text=True,
+    #)
+    #if result.returncode != 0:
+    #    sys.stderr.write(result.stderr)
+    #    raise SystemExit(f"shader_minifier failed on {shader}")
     name = f"g_{shader.stem}_src"
-    source = result.stdout.strip()
+    source = shader.read_text()
     header.write_text(
         f'#pragma once\nstatic const char {name}[] = R"SMOL({source})SMOL";\n',
         newline="\n",

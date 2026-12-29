@@ -1,7 +1,7 @@
 #include "common.hlsl"
-// #include "pbr.hlsl"
+#include "pbr.hlsl"
 // CREDITS TO ACEROLA: https://github.com/GarrettGunnell/Water/blob/main/Assets/Shaders/Water.shader
-cbuffer WaterCBuf : register(b1)
+cbuffer WaterCBuf : register(b2)
 {
     row_major float4x4 PlaneModel;
     row_major float4x4 InvTransposedPlaneModel;
@@ -30,8 +30,8 @@ cbuffer WaterCBuf : register(b1)
     int   WaveCount;
 };
 
-static const float FREQ_MULT = .5f;
-static const float AMP_MULT = .2f;
+static const float FREQ_MULT = 1.16f;
+static const float AMP_MULT = .83f;
 static const float NORMAL_STRENGTH = 1.f;
 
 float3 vtx_fbm(float3 v)
@@ -131,9 +131,16 @@ VSOutput vs_main(VSInput input)
 
 float4 ps_main(VSOutput i) : SV_Target
 {
+    Surface surface;
+    surface.metallic = 0.;
+    surface.albedo = float3(0.0003, 0.1356, 0.2270);
+    surface.roughness = 0.1;
+    surface.occlusion = 1.;
+    surface.shadow = CloudShadow(i.world_pos);
+    surface.view_direction = normalize(camera_position - i.world_pos);
     // SMOL_TODO: alin pls help
     // float3 light_dir = -normalize(SUN_DIRECTION);
-    // float3 view_dir = normalize(camera_position - i.world_pos);
+    // float3 view_dir = 
     // float3 halfway_dir = normalize(light_dir + view_dir);
     float3 h = float3(0.f, 0.f, 0.f), n = float3(0.f, 0.f, 0.f);
     float3 fbm = px_fbm(i.world_pos);
@@ -143,10 +150,11 @@ float4 ps_main(VSOutput i) : SV_Target
     n = normalize(ObjectToWorldNormal(tmp_n));
     n.xz *= NORMAL_STRENGTH;
     n = normalize(n);
-    // float ndotl = dot(light_dir, normal);
-    // float3 diff_reflect = DiffuseReflectance / PI;
-    // float3 diff = float3(1., 1., 1.) * ndotl * diff_reflect;
+    surface.normal = n;
+    float ndotv = dot(n, surface.view_direction);
+    surface.albedo *= pow(h, .2);
+    float3 output = SimpleTonemap(ShadeSurface(surface) + FresnelSchlick(ndotv, float3(.02, .02, .02)) * sky_ambient);
     
     // SMOL_TODO: update this when we have lighting calcs
-    return float4(0.f, 0.f, 1.f, 1.f);
+    return float4(output, 1.);
 }

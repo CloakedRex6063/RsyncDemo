@@ -5,6 +5,7 @@
 #include "mesh_pass.h"
 #include "text.h"
 #include "grass.h"
+#include "water.h"
 #include "shaders/ground_shader.h"
 #include "clouds.h"
 #include "fog.h"
@@ -93,6 +94,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     CreateBuffer<device, constant_buffer, BufferType::Constant>(sizeof(ConstantBuffer));
     InitMesh<device>();
     InitGrass<device>();
+    InitWater<device>();
     InitClouds<device, context>();
     InitFog<device>();
     InitFXAA<device>();
@@ -142,6 +144,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
 
         UpdateConstantBuffer<context, constant_buffer>(constant_buffer_data);
 
+        UpdateWater<context>();
         UpdateClouds<context>(s_camera, dusk);
 
         const float3 sky_color = lerp(float3(0.392f, 0.584f, 0.929f), float3(0.4f, 0.45f, 0.7f), dusk);
@@ -173,6 +176,8 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
 
         // grass pass (but im not a rapper)
         DrawGrass<context>();
+
+        DrawWater<context, constant_buffer>();
 
         // clouds
         DrawClouds<context, uav, depth_srv, sampler_state, constant_buffer>();

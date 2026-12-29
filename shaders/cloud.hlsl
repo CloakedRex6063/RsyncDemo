@@ -2,16 +2,6 @@
 // CREDITS TO https://github.com/SebLague/Clouds/blob/master/Assets/Scripts/Clouds/Shaders/Clouds.shader !!!!
 // (and also some stuff is combined with my broken bullshit from https://github.com/lexULL/cloud9/)
 // ((WHICH ATTEMPTS TO TAKE STUFF FROM SEBASTIAN HILLAIRE'S PRESENTATION WHICH I GOT FROM A SHADERTOY IMPLEMENTATION..))
-cbuffer CloudCBuf : register(b1)
-{
-    row_major float4x4 InvProj;
-    row_major float4x4 InvView;
-    float3 CamPos;
-    float3 LightPos;
-    float3 box_min;
-    float3 box_max;
-};
-
 Texture2D<float> DepthTex;
 Texture3D<float4> wrl;
 Texture3D<float4> ers;
@@ -25,8 +15,6 @@ static const float3 sigmaA = float3(.05, .05, .05); // absorption coefficient
 static const float3 sigmaE = max(sigmaS + sigmaA, float3(1e-6, 1e-6, 1e-6)); // extinction coefficient
 static const float SHAPE_SCALE = 1. / 200.; // base noise, bigger div give bigger clouds
 static const float EROSION_SCALE = 1. / 128.; // detail noise
-static const float WEATHER_SCALE = 1. / 256.; // size of cloudscapes and their gaps
-static const float COVERAGE_MIN = .2; // below this weather.r = clear sky
 static const float EROSION_STRENGTH = .35; // how much detail eats the edges nom nom
 static const float DENSITY_MULT = .2; // cloud thickness
 static const float STEP = 6.;
@@ -38,8 +26,6 @@ static const float FADE_START = 550.; // distance fade begins
 static const float ABSORB_VIEW = 1.; // how opaque clouds look
 static const float ABSORB_SUN = .3; // how dark shadowed parts get
 static const float SUN_INTENSITY = 6.;
-static const float3 SUN_COLOR = float3(1., .95, .85);
-static const float3 AMBIENT_COLOR = float3(.45, .55, .7);
 static const float PHASE_BASE = .4; // keeps clouds lit when looking away from sun
 static const float PHASE_MULT = 1.; // strength of "silver lining" (as sebastian lague describes it :D) toward the sun
 
@@ -81,10 +67,9 @@ float sampleDensity(float3 p)
     // weather: .r = coverage, .g = cloud type (0 = stratus, 1 = cumulus)
     float wind_time = time * wind_speed;
 
-    float3 weather_offset = float3(wind_time, 0, wind_time * 0.3) * 0.05;
     float3 shape_offset = float3(wind_time, wind_time * 0.1, wind_time * 0.3) * 0.05;
     float3 erosion_offset = float3(wind_time * 0.4, -wind_time, wind_time * 0.1) * wind_strength * 0.05;
-    float4 weather = wth.SampleLevel(smp, (p.xz * WEATHER_SCALE) + weather_offset.xz, 0);
+    float4 weather = wth.SampleLevel(smp, WeatherUV(p.xz), 0);
     float coverage = weather.r;
     float cloudType = weather.g;
     if (coverage < COVERAGE_MIN)
@@ -190,8 +175,8 @@ void cs_main(uint3 id : SV_DispatchThreadID)
 
         if (density > 0.0)
         {
-            float3 luminancesample = SUN_COLOR * SUN_INTENSITY * phase_func * lightmarch(p, mu, jitter)
-                     + AMBIENT_COLOR * lerp(.4, 1., heightFrac(p.y));
+            float3 luminancesample = sun_color * SUN_INTENSITY * phase_func * lightmarch(p, mu, jitter)
+                     + cloud_ambient * lerp(.4, 1., heightFrac(p.y));
             float3 sampleT = exp(-density * stepSize * sigmaE * ABSORB_VIEW);
             luminance += transmittance * luminancesample * (1. - sampleT); // energy conservation
             transmittance *= sampleT;

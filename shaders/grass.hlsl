@@ -110,6 +110,7 @@ struct PixelDesc
     float3 bulge : BULGE;
     float3 to_camera : CAMERA;
     nointerpolation float variation : VARIATION;
+    nointerpolation float shadow : SHADOW;
 };
 
 #ifdef FAR_BLADES
@@ -170,6 +171,7 @@ PixelDesc vs_main(uint i_id : SV_InstanceID, uint v_id : SV_VertexID)
     output.bulge = side_direction * side * 0.5 * (1.0 - t);
     output.to_camera = camera_position - pos;
     output.variation = Hash(seed_variation);
+    output.shadow = CloudShadow(p0);
     return output;
 }
 
@@ -184,6 +186,7 @@ float4 ps_main(PixelDesc pixel) : SV_TARGET
     surface.roughness = lerp(0.45, 0.8, saturate(length(pixel.to_camera) / 60.0)) + (pixel.variation - 0.5) * 0.2;
     surface.metallic = 0.0;
     surface.occlusion = lerp(GRASS_ROOT_OCCLUSION, 1.0, pixel.uv);
+    surface.shadow = pixel.shadow;
 
     return float4(SimpleTonemap(ShadeSurface(surface)), 1);
 }

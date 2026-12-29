@@ -27,10 +27,10 @@ static ID3D11UnorderedAccessView* null_uavs[2] = {};
 struct CloudConstantBuffer {
     float4x4 InverseProj;
     float4x4 InvView;
-    float3 CamPos;   float _p0;
-    float3 LightPos; float _p1;
-    float3 BoxMin;   float _p2;
-    float3 BoxMax;   float _p3;
+    float3 CamPos;   float ShadowHeight;
+    float3 LightPos; float ShadowStrength;
+    float3 BoxMin;   float _p0;
+    float3 BoxMax;   float Dusk;
 };
 static CloudConstantBuffer cloud_cbuf_data;
 static_assert(sizeof(CloudConstantBuffer) % (sizeof(float4))  == 0, "To prevent alignment headaches later");
@@ -72,12 +72,15 @@ void InitClouds()
 
     cloud_cbuf_data.BoxMin = float3(-2e3f, 30.f, -2e3f);
     cloud_cbuf_data.BoxMax = float3( 2e3f, 75.f, 2e3f);
-    cloud_cbuf_data.LightPos = float3(0.6f, .45f, 0.3f);
+    cloud_cbuf_data.ShadowHeight = 45.f;
+    cloud_cbuf_data.ShadowStrength = 0.95f;
 }
 
 template<auto& context>
-void UpdateClouds(const Camera& camera)
+void UpdateClouds(const Camera& camera, float dusk)
 {
+    cloud_cbuf_data.Dusk = dusk;
+    cloud_cbuf_data.LightPos = normalize(lerp(float3(0.6f, 0.45f, 0.3f), float3(0.1f, 0.15f, -0.66f), dusk));
     cloud_cbuf_data.InverseProj = camera.GetProjectionMatrix().Inverted();
     cloud_cbuf_data.InvView = camera.GetViewMatrix().Inverted();
     cloud_cbuf_data.CamPos = camera.Position;
@@ -88,8 +91,6 @@ template<auto& context, auto& output_uav, auto& depth_srv, auto& sampler_state, 
 void DrawClouds()
 {
     context->OMSetRenderTargets(0, nullptr, nullptr);
-    ID3D11Buffer* cloud_cbufs[] = {constant_buffer, cloud_cbuf};
-    context->CSSetConstantBuffers(0, 2, cloud_cbufs);
     context->CSSetUnorderedAccessViews(0, 1, &output_uav, nullptr);
     ID3D11ShaderResourceView* srv_arr[] = {depth_srv, worley_srv, erosion_srv, weather_srv};
     context->CSSetShaderResources(0, 4, srv_arr);

@@ -7,6 +7,7 @@
 #include "grass.h"
 #include "shaders/ground_shader.h"
 #include "clouds.h"
+#include "fog.h"
 #include "fxaa.h"
 
 static ID3D11Device* device = nullptr;
@@ -55,6 +56,18 @@ struct ConstantBuffer
     u32 min_blades;
     float wind_speed;
     float wind_strength;
+
+    float3 sky_ambient;
+    float _p0;
+
+    float3 sun_color;
+    float sun_intensity;
+
+    float3 cloud_ambient;
+    float _p2;
+
+    float3 fog_color;
+    float _p3;
 };
 static ConstantBuffer constant_buffer_data;
 static_assert(sizeof(ConstantBuffer) % (sizeof(float4))  == 0, "To prevent alignment headaches later");
@@ -81,6 +94,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     InitMesh<device>();
     InitGrass<device>();
     InitClouds<device, context>();
+    InitFog<device>();
     InitFXAA<device>();
     InitText<device>();
 
@@ -95,6 +109,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     s_camera.Rotate(g_PI, -0.08f);
 
     constant_buffer_data.model.SetIdentity();
+    constant_buffer_data.sun_intensity = 10.f;
 
     // I love 32bit
     LARGE_INTEGER frequency, previous_time;
@@ -119,11 +134,18 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         
         UpdateGrass<constant_buffer_data>();
 
+        const float dusk = smoothstep(0.f, 10.f, constant_buffer_data.time);
+        constant_buffer_data.sky_ambient = lerp(float3(0.45f, 0.55f, 0.7f), float3(0.36f, 0.36f, 0.5f), dusk);
+        constant_buffer_data.sun_color = lerp(float3(1.0f, 0.95f, 0.85f), float3(1.0f, 0.62f, 0.34f), dusk);
+        constant_buffer_data.cloud_ambient = lerp(float3(0.62f, 0.7f, 0.82f), float3(0.42f, 0.37f, 0.5f), dusk);
+        constant_buffer_data.fog_color = lerp(float3(0.4f, 0.5f, 0.68f), float3(0.42f, 0.46f, 0.5f), dusk);
+
         UpdateConstantBuffer<context, constant_buffer>(constant_buffer_data);
 
-        UpdateClouds<context>(s_camera);
+        UpdateClouds<context>(s_camera, dusk);
 
-        static constexpr float clear_color[4] = {0.392f, 0.584f, 0.929f, 1.f};
+        const float3 sky_color = lerp(float3(0.392f, 0.584f, 0.929f), float3(0.4f, 0.45f, 0.7f), dusk);
+        const float clear_color[4] = {sky_color.x, sky_color.y, sky_color.z, 1.f};
         context->ClearRenderTargetView(rtv, clear_color);
         context->ClearDepthStencilView(dsv, D3D11_CLEAR_DEPTH, 1.0, 1);
 
@@ -136,8 +158,15 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         context->OMSetDepthStencilState(depth_stencil_state, 0);
         context->OMSetBlendState(blend_state, nullptr, 0xffffffff);
 
-        context->VSSetConstantBuffers(0, 1, &constant_buffer);
-        context->CSSetConstantBuffers(0, 1, &constant_buffer);
+        ID3D11Buffer* constant_buffers[] = {constant_buffer, cloud_cbuf};
+        context->VSSetConstantBuffers(0, 2, constant_buffers);
+        context->CSSetConstantBuffers(0, 2, constant_buffers);
+        context->PSSetConstantBuffers(0, 2, constant_buffers);
+
+        context->VSSetShaderResources(1, 1, &weather_srv);
+        context->PSSetShaderResources(1, 1, &weather_srv);
+        context->VSSetSamplers(0, 1, &sampler_state);
+        context->PSSetSamplers(0, 1, &sampler_state);
 
         // meshgen render pass
         DrawMesh<context>();
@@ -147,6 +176,8 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
 
         // clouds
         DrawClouds<context, uav, depth_srv, sampler_state, constant_buffer>();
+
+        DrawFog<context, uav, depth_srv, sampler_state, constant_buffer>();
 
         DrawFXAA<context, backbuffer, uav>();
 

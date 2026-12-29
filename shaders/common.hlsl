@@ -21,7 +21,26 @@ cbuffer ConstantBuffer : register(b0)
     uint min_blades;
     float wind_speed;
     float wind_strength;
+
+    float3 sky_ambient;
+    float3 sun_color;
+    float sun_intensity;
+    float3 cloud_ambient;
+    float3 fog_color;
 }
+
+cbuffer CloudCBuf : register(b1)
+{
+    row_major float4x4 InvProj;
+    row_major float4x4 InvView;
+    float3 CamPos;
+    float cloud_shadow_height;
+    float3 LightPos;
+    float cloud_shadow_strength;
+    float3 box_min;
+    float3 box_max;
+    float dusk;
+};
 
 struct Box
 {
@@ -49,6 +68,14 @@ bool IsBoxInFrustum(Box box, float4x4 view_projection)
     if (!IsBoxInsidePlane(box, row3 - row1)) return false;
     if (!IsBoxInsidePlane(box, row2)) return false;
     return IsBoxInsidePlane(box, row3 - row2);
+}
+
+static const float WEATHER_SCALE = 1. / 256.; // size of cloudscapes and their gaps
+static const float COVERAGE_MIN = .2; // below this weather.r = clear sky
+
+float2 WeatherUV(float2 xz)
+{
+    return xz * WEATHER_SCALE + float2(1.0, 0.3) * time * wind_speed * 0.05;
 }
 
 float Hash(uint seed)

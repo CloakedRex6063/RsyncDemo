@@ -131,7 +131,7 @@ float perlin(float3 p, float freq, int octaveCount)
 }
 
 static const float PI = 3.14159265359;
-static const float3 GRASS_ROOT_ALBEDO = float3(0.02, 0.06, 0.01);
+static const float3 GRASS_ROOT_ALBEDO = float3(0.02, 0.06, 0.002);
 static const float GRASS_ROOT_OCCLUSION = 0.15;
 
 float2 RandomPointInCircle(uint seed, float radius)

@@ -199,8 +199,8 @@ void GenerateMesh(int resolution, float cell_size, const float3& origin, SDF_Fun
 // https://stackoverflow.com/questions/5915753/generate-a-plane-with-triangle-strips
 void GeneratePlane(uint2 res, Mesh* out_plane) {
 	if(!out_plane) return;
-	const int vtx_count = res.x * res.y * 3;
-	const int idx_count = (res.x * res.y) + (res.x - 1) * (res.y - 2);
+	const int vtx_count = res.x * res.y;
+	const int idx_count = 2 * res.x * (res.y - 1) + 2 * (res.y - 2);
 	out_plane->verts = (Vertex*)Arena_Alloc(&g_verts_arena, vtx_count * sizeof(Vertex));
 	out_plane->indices = (u32*)Arena_Alloc(&g_verts_arena, idx_count * sizeof(u32));
 
@@ -209,6 +209,25 @@ void GeneratePlane(uint2 res, Mesh* out_plane) {
 	for(int row = 0; row < res.y; row++) {
 		for(int col = 0; col < res.x; col++) {
 			out_plane->verts[i++].position = float3((float)col, 0.f, (float)row);
+		}
+	}
+	i = 0;
+	for(int row = 0; row < res.y - 1; row++) {
+		if(row % 2 == 0) { // even rows
+			for(int col = 0; col < res.x; col++) {
+				out_plane->indices[i++] = col + row * res.x;
+				out_plane->indices[i++] = col + (row+1) * res.x;
+			}
+		} else {
+			for(int col = res.x - 1; col >= 0; col--) {
+				out_plane->indices[i++] = col + (row+1) * res.x;
+				out_plane->indices[i++] = col + row * res.x;
+			}
+		}
+		if(row < res.y - 2) {
+			out_plane->indices[i++] = out_plane->indices[i - 1];
+			const u32 first_col = ((row + 1) % 2 == 0) ? 0 : res.x - 1;
+			out_plane->indices[i++] = first_col + (row + 1) * res.x;
 		}
 	}
 }

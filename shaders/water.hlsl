@@ -92,8 +92,8 @@ float3 px_fbm(float3 v)
 
 struct VSInput
 {
-    float4 position : POSITION;
-    float3 normal : NORMAL;
+    float3 position : POS;
+    float3 normal : NRM;
 };
 
 struct VSOutput
@@ -116,7 +116,7 @@ VSOutput vs_main(VSInput input)
     float3 fbm = vtx_fbm(o.world_pos);
     h.y = fbm.x;
     n.xy = fbm.yz;
-    float4 new_pos = input.position + float4(h, 0.f);
+    float3 new_pos = input.position + h;
     o.world_pos = mul(new_pos, PlaneModel);
     o.position = mul(o.world_pos, mul(view, proj));;
     float3 tmp_n = normalize(float3(-n.x, 1.f, -n.y));

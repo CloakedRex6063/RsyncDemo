@@ -133,3 +133,9 @@ else()
     target_link_libraries(smol PRIVATE $<$<NOT:$<CONFIG:Debug>>:${SMOL_CRT}> ${SMOL_LIBS})
     add_custom_command(TARGET smol POST_BUILD COMMAND ${REKKRUNCHY} --best --out "$<TARGET_FILE_DIR:smol>/$<TARGET_FILE_BASE_NAME:smol>-compressed$<TARGET_FILE_SUFFIX:smol>" "$<TARGET_FILE:smol>")
 endif()
+
+add_custom_command(
+        TARGET smol POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy
+                ${CMAKE_SOURCE_DIR}/file_id.diz
+                "$<TARGET_FILE_DIR:smol>/file_id.diz")

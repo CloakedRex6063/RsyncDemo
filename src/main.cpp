@@ -12,6 +12,7 @@
 #include "fog.h"
 #include "tonemap.h"
 #include "fxaa.h"
+#include "frame_acc.h"
 
 static ID3D11Device* device = nullptr;
 static ID3D11DeviceContext* context = nullptr;
@@ -115,6 +116,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     InitClouds<device, context>();
     InitFog<device>();
     InitTonemap<device>();
+    InitFrameAccumulation<device>();
     InitFXAA<device>();
     InitText<device>();
 
@@ -212,6 +214,8 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         context->OMSetRenderTargets(1, &rtv, dsv);
 
         DrawTonemap<context, uav, render_srv>();
+
+        DrawFrameAccumulation<context, backbuffer_srv, constant_buffer>();
 
         DrawFXAA<context, backbuffer, uav>();
 

@@ -23,10 +23,21 @@ cbuffer ConstantBuffer : register(b0)
     float wind_strength;
 
     float3 sky_ambient;
+    float _p0;
+
     float3 sun_color;
     float sun_intensity;
+
     float3 cloud_ambient;
+    float _p2;
+
     float3 fog_color;
+    float _p3;
+
+    float exposure;
+    float contrast;
+    float saturation;
+    float _p4;
 }
 
 cbuffer CloudCBuf : register(b1)

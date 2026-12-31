@@ -85,11 +85,6 @@ float3 agxEotf(float3 val)
     return max(val, 0.0f);
 }
 
-float3 Contrast(float3 luminance, float cont)
-{
-    return pow(luminance, cont);
-}
-
 float3 TonemapAgX(float3 luminance)
 {
     luminance = agx(luminance);
@@ -104,18 +99,32 @@ float3 TonemapExponential(float3 c)
 	return 1.0 - exp(-c);
 }
 
+
+float3 Saturation(float3 color, float strength)
+{
+    float luma = dot(color, float3(0.2126, 0.7152, 0.0722));
+    return lerp(luma.xxx, color, strength);
+}
+
+float3 Contrast(float3 color, float strength)
+{
+    return (color - 0.5) * strength + 0.5;
+}
+
+
 [numthreads(8,8,1)]
 void cs_main(uint3 id : SV_DispatchThreadID)
 {
     if (id.x >= 1920 || id.y >= 1080)
         return;
 
-    const float exposure = 1.0;
-
     float4 raw = RenderTex[id.xy].rgba;
     float3 result = raw.rgb * exposure;
     result = TonemapAgX(result);
     result = GammaEncode(result);
+
+    result = Contrast(result, contrast);
+    result = Saturation(result, saturation);
 
     Swapchain[id.xy] = float4(result, raw.a);
 }

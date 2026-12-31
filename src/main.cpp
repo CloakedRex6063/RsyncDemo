@@ -76,6 +76,11 @@ struct ConstantBuffer
 
     float3 fog_color;
     float _p3;
+
+    float exposure;
+    float contrast;
+    float saturation;
+    float _p4;
 };
 static ConstantBuffer constant_buffer_data;
 static_assert(sizeof(ConstantBuffer) % (sizeof(float4))  == 0, "To prevent alignment headaches later");
@@ -154,6 +159,10 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         constant_buffer_data.sun_color = lerp(float3(1.0f, 0.95f, 0.85f), float3(1.0f, 0.62f, 0.34f), dusk);
         constant_buffer_data.cloud_ambient = lerp(float3(0.62f, 0.7f, 0.82f), float3(0.42f, 0.37f, 0.5f), dusk);
         constant_buffer_data.fog_color = lerp(float3(0.4f, 0.5f, 0.68f), float3(0.42f, 0.46f, 0.5f), dusk);
+
+        constant_buffer_data.exposure = 1.f;
+        constant_buffer_data.contrast = 1.f;
+        constant_buffer_data.saturation = 1.15f;
 
         UpdateConstantBuffer<context, constant_buffer>(constant_buffer_data);
 

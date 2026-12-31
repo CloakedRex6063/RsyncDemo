@@ -17,16 +17,16 @@ void InitFrameAccumulation() {
 	CreateComputeShader<device, facc_cs, g_facc_src>();
 }
 
-template<auto& context, auto& screen_tex_srv, auto& constant_buffer>
+// SMOL_TODO: the accumulation buffer needs to be initialized... copyresource doesnt work here tho
+//			  alin pls help!
+template<auto& context, auto& out_uav, auto& constant_buffer>
 void DrawFrameAccumulation() {
 	context->OMSetRenderTargets(0, nullptr, nullptr);
+	ID3D11UnorderedAccessView* facc_uavs[] = {out_uav, facc_uav};
+	context->CSSetUnorderedAccessViews(0, 2, facc_uavs, nullptr);
 	context->CSSetConstantBuffers(0, 1, &constant_buffer);
-	context->CSSetShaderResources(0, 1, &screen_tex_srv);
-	context->CSSetUnorderedAccessViews(0, 1, &facc_uav, nullptr);
 	context->CSSetShader(facc_cs, nullptr, 0);
 	context->Dispatch(1920 / 8 + 1, 1080 / 8 + 1, 1);
-	ID3D11ShaderResourceView* null_srv = nullptr;
-	ID3D11UnorderedAccessView* null_uav = nullptr;
-	context->CSSetShaderResources(0, 1, &null_srv);
-	context->CSSetUnorderedAccessViews(0, 1, &null_uav, nullptr);
+	ID3D11UnorderedAccessView* esti_o_nulitate[] = {nullptr, nullptr};
+	context->CSSetUnorderedAccessViews(0, 2, esti_o_nulitate, nullptr);
 }

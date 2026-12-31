@@ -24,6 +24,7 @@ static const char g_water_src[] = R"SMOL(cbuffer ConstantBuffer : register(b0)
     float wind_strength;
 
     float3 sky_ambient;
+    float delta_time;
     float3 sun_color;
     float sun_intensity;
     float3 cloud_ambient;

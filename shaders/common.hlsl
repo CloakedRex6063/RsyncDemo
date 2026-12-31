@@ -23,8 +23,7 @@ cbuffer ConstantBuffer : register(b0)
     float wind_strength;
 
     float3 sky_ambient;
-    float _p0;
-
+    float delta_time;
     float3 sun_color;
     float sun_intensity;
 

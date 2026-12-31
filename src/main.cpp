@@ -67,7 +67,7 @@ struct ConstantBuffer
     float wind_strength;
 
     float3 sky_ambient;
-    float _p0;
+    float delta_time;
 
     float3 sun_color;
     float sun_intensity;
@@ -144,7 +144,8 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
 
         LARGE_INTEGER current_time;
         QueryPerformanceCounter(&current_time);
-        constant_buffer_data.time += (float)(int)(current_time.LowPart - previous_time.LowPart) / (float)(int)frequency.LowPart;
+        constant_buffer_data.delta_time = (float)(int)(current_time.LowPart - previous_time.LowPart) / (float)(int)frequency.LowPart;
+        constant_buffer_data.time += constant_buffer_data.delta_time;
         previous_time = current_time;
 
         Audio_Update();
@@ -215,9 +216,9 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
 
         DrawTonemap<context, uav, render_srv>();
 
-        DrawFrameAccumulation<context, backbuffer_srv, constant_buffer>();
-
         DrawFXAA<context, backbuffer, uav>();
+
+        DrawFrameAccumulation<context, uav, constant_buffer>();
 
         // text render pass
         DrawTextQuad<context, rtv, dsv, sampler_state>();

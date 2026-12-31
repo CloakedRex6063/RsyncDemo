@@ -188,7 +188,7 @@ float4 ps_main(PixelDesc pixel) : SV_TARGET
     surface.occlusion = lerp(GRASS_ROOT_OCCLUSION, 1.0, pixel.uv);
     surface.shadow = pixel.shadow;
 
-    return float4(SimpleTonemap(ShadeSurface(surface)), 1);
+    return float4(ShadeSurface(surface), 1);
 }
 
 #endif

@@ -6,7 +6,7 @@ Texture2D<float> DepthTex;
 Texture3D<float4> wrl;
 Texture3D<float4> ers;
 Texture2D<float4> wth;
-RWTexture2D<float4> SceneTex;
+RWTexture2D<float4> RenderTex;
 SamplerState smp;
 
 // SMOL_TODO: move the important tweakable shit here to cbuf
@@ -156,7 +156,7 @@ void cs_main(uint3 id : SV_DispatchThreadID)
     if (dstLimit <= 0.)
         return; // no clouds on this pixel
     
-    float4 sceneColor = SceneTex[id.xy];
+    float4 sceneColor = RenderTex[id.xy];
     static const int NUM_STEPS = 64;
     float stepSize = dstLimit / NUM_STEPS;
     // fakest blue noise ever.. altho i need to gen another noise texture AWOPFKAOPWKFAPOWFK
@@ -189,5 +189,5 @@ void cs_main(uint3 id : SV_DispatchThreadID)
         t += stepSize;
     }
     float3 final = luminance + sceneColor.rgb * transmittance;
-    SceneTex[id.xy] = float4(final, sceneColor.a);
+    RenderTex[id.xy] = float4(final, sceneColor.a);
 }

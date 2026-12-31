@@ -153,7 +153,7 @@ float4 ps_main(VSOutput i) : SV_Target
     surface.normal = n;
     float ndotv = dot(n, surface.view_direction);
     surface.albedo *= pow(h, .2);
-    float3 output = SimpleTonemap(ShadeSurface(surface) + FresnelSchlick(ndotv, float3(.02, .02, .02)) * sky_ambient);
+    float3 output = ShadeSurface(surface) + FresnelSchlick(ndotv, float3(.02, .02, .02)) * sky_ambient;
     
     // SMOL_TODO: update this when we have lighting calcs
     return float4(output, 1.);

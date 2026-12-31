@@ -27,5 +27,5 @@ float4 ps_main(PixelDesc pixel) : SV_TARGET
     surface.metallic = 0.0;
     surface.occlusion = GRASS_ROOT_OCCLUSION;
     surface.shadow = CloudShadow(pixel.world);
-    return float4(SimpleTonemap(ShadeSurface(surface)), 1);
+    return float4(ShadeSurface(surface), 1);
 }

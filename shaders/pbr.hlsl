@@ -64,9 +64,3 @@ float3 ShadeSurface(Surface surface)
 {
     return (DirectLighting(surface) + AmbientLighting(surface)) * surface.occlusion;
 }
-
-// Until remi adds the good shit in
-float3 SimpleTonemap(float3 color)
-{
-    return pow(saturate(1.0 - exp(-color)), 1.0 / 2.2);
-}

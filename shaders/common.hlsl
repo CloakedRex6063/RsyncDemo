@@ -167,3 +167,49 @@ float2 RandomPointInCircle(uint seed, float radius)
     float theta = Hash(seed + 1u) * 2.0 * PI;
     return float2(r * cos(theta), r * sin(theta));
 }
+
+float3 GammaEncode(float3 c)
+{
+    return pow(c, 1.0/2.2);
+}
+
+float3 GammaDecode(float3 c)
+{
+    return pow(c, 2.2);
+}
+
+float LinearToSrgb(float c)
+{
+    c = saturate(c);
+    return c <= 0.0031308
+        ? 12.92 * c
+        : 1.055 * pow(c, 1.0 / 2.4) - 0.055;
+}
+
+float SrgbToLinear(float c)
+{
+    c = saturate(c);
+    return c <= 0.04045
+        ? c / 12.92
+        : pow((c + 0.055) / 1.055, 2.4);
+}
+
+float3 LinearToSrgb(float3 c)
+{
+    c = saturate(c);
+    float3 low = 12.92 * c;
+    float3 high = 1.055 * pow(c, 1.0 / 2.4) - 0.055;
+    return c <= 0.0031308
+        ? low
+        : high;
+}
+
+float3 SrgbToLinear(float3 c)
+{
+    c = saturate(c);
+    float3 low = c / 12.92;
+    float3 high = pow((c + 0.055) / 1.055, 2.4);
+    return c <= 0.04045
+        ? low
+        : high;
+}

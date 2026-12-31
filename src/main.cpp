@@ -9,6 +9,7 @@
 #include "shaders/ground_shader.h"
 #include "clouds.h"
 #include "fog.h"
+#include "tonemap.h"
 #include "fxaa.h"
 
 static ID3D11Device* device = nullptr;
@@ -19,7 +20,12 @@ static ID3D11Texture2D* backbuffer = nullptr;
 static ID3D11Texture2D* depth_buffer = nullptr;
 static ID3D11RenderTargetView* rtv = nullptr;
 static ID3D11DepthStencilView* dsv = nullptr;
-static ID3D11UnorderedAccessView* uav = nullptr;  
+static ID3D11UnorderedAccessView* uav = nullptr;
+
+static ID3D11Texture2D* render_tex = nullptr;
+static ID3D11ShaderResourceView* render_srv = nullptr;
+static ID3D11UnorderedAccessView* render_uav = nullptr;
+static ID3D11RenderTargetView* render_rtv = nullptr;
 
 static ID3D11Buffer* constant_buffer = nullptr;
 
@@ -89,6 +95,11 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
 
     CreateSamplerState<device, sampler_state>();
 
+    CreateTexture2D<device, render_tex>({1920, 1080}, DXGI_FORMAT_R16G16B16A16_FLOAT);
+    CreateSRV<device, render_tex, render_srv>();
+    CreateUAV<device, render_tex, render_uav>();
+    CreateRTV<device, render_tex, render_rtv>();
+
     CreateDepthBuffer<device, depth_buffer, dsv, depth_srv, 1920, 1080>();
 
     CreateBuffer<device, constant_buffer, BufferType::Constant>(sizeof(ConstantBuffer));
@@ -97,6 +108,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     InitWater<device>();
     InitClouds<device, context>();
     InitFog<device>();
+    InitTonemap<device>();
     InitFXAA<device>();
     InitText<device>();
 
@@ -147,9 +159,10 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         UpdateWater<context>();
         UpdateClouds<context>(s_camera, dusk);
 
-        const float3 sky_color = lerp(float3(0.392f, 0.584f, 0.929f), float3(0.4f, 0.45f, 0.7f), dusk);
+        float3 sky_color = lerp(float3(0.392f, 0.584f, 0.929f), float3(0.4f, 0.45f, 0.7f), dusk);
+        sky_color = sky_color * sky_color * 2.0f;
         const float clear_color[4] = {sky_color.x, sky_color.y, sky_color.z, 1.f};
-        context->ClearRenderTargetView(rtv, clear_color);
+        context->ClearRenderTargetView(render_rtv, clear_color);
         context->ClearDepthStencilView(dsv, D3D11_CLEAR_DEPTH, 1.0, 1);
 
         context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -157,7 +170,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         context->RSSetViewports(1, &viewport);
         context->RSSetState(rasterizer_state);
 
-        context->OMSetRenderTargets(1, &rtv, dsv);
+        context->OMSetRenderTargets(1, &render_rtv, dsv);
         context->OMSetDepthStencilState(depth_stencil_state, 0);
         context->OMSetBlendState(blend_state, nullptr, 0xffffffff);
 
@@ -180,9 +193,13 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         DrawWater<context, constant_buffer>();
 
         // clouds
-        DrawClouds<context, uav, depth_srv, sampler_state, constant_buffer>();
+        DrawClouds<context, render_uav, depth_srv, sampler_state, constant_buffer>();
 
-        DrawFog<context, uav, depth_srv, sampler_state, constant_buffer>();
+        DrawFog<context, render_uav, depth_srv, sampler_state, constant_buffer>();
+
+        context->OMSetRenderTargets(1, &rtv, dsv);
+
+        DrawTonemap<context, uav, render_srv>();
 
         DrawFXAA<context, backbuffer, uav>();
 

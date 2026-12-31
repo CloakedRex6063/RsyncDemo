@@ -70,8 +70,8 @@ namespace TCC
 	{
 		static DXGI_SWAP_CHAIN_DESC swapchain_desc =
 		{
-			.BufferDesc = {.Width = 1920, .Height = 1080, .Format = DXGI_FORMAT_R8G8B8A8_UNORM },
-			.SampleDesc = {.Count = 1 },
+			.BufferDesc = { .Width = 1920, .Height = 1080, .Format = DXGI_FORMAT_R8G8B8A8_UNORM },
+			.SampleDesc = { .Count = 1 },
 			.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT | DXGI_USAGE_UNORDERED_ACCESS,
 			.BufferCount = 1,
 			.Windowed = TRUE,
@@ -280,7 +280,8 @@ namespace TCC
 			.Format = format,
 			.SampleDesc = {1, 0},
 			.Usage = D3D11_USAGE_DEFAULT,
-			.BindFlags = D3D11_BIND_UNORDERED_ACCESS | D3D11_BIND_SHADER_RESOURCE,
+		        // TODO: Allen idk if I can just put this RENDER_TARGET on every texture... :)
+			.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_UNORDERED_ACCESS | D3D11_BIND_SHADER_RESOURCE,
 		};
 		D3D11_SUBRESOURCE_DATA subresource;
 		subresource.SysMemPitch = format == DXGI_FORMAT_R16G16B16A16_FLOAT ? res.x * 8 : res.x * 4;
@@ -317,6 +318,11 @@ namespace TCC
 	template <auto& device, auto& res, auto& uav, D3D11_UNORDERED_ACCESS_VIEW_DESC* desc = nullptr>
 	void CreateUAV() {
 		device->CreateUnorderedAccessView(res, desc, &uav);
+	}
+
+	template <auto& device, auto& res, auto& rtv, D3D11_RENDER_TARGET_VIEW_DESC* desc = nullptr>
+	void CreateRTV() {
+		device->CreateRenderTargetView(res, desc, &rtv);
 	}
 
 	template <auto& device, auto& sampler_state, D3D11_TEXTURE_ADDRESS_MODE address = D3D11_TEXTURE_ADDRESS_WRAP>

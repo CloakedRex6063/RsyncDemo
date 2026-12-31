@@ -432,10 +432,3 @@ struct Camera final {
 S_INL float saturate(float v) {
 	return clamp(v, 0.f, 1.f);
 }
-// stuff for the cloud rendering
-// from: https://github.com/sebh/TileableVolumeNoise/blob/master/TileableVolumeNoise.cpp
-float hash(float n);
-float noise(const float3& x);
-float worley_noise(const float3& p, float cell_count);
-float perlin_tile(const float3& p, float freq);
-float perlin_noise(const float3& p_in, float freq, int octave_count);

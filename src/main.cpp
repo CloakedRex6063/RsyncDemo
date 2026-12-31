@@ -1,5 +1,6 @@
 
 #include "smol_math.h"
+#include "math.h"
 #include "render.h"
 #include "audio.h"
 #include "mesh_pass.h"
@@ -160,7 +161,9 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
         UpdateClouds<context>(s_camera, dusk);
 
         float3 sky_color = lerp(float3(0.392f, 0.584f, 0.929f), float3(0.4f, 0.45f, 0.7f), dusk);
-        sky_color = sky_color * sky_color * 2.0f;
+        sky_color.x = static_cast<float>(pow(sky_color.x, 2.2));
+        sky_color.y = static_cast<float>(pow(sky_color.y, 2.2));
+        sky_color.z = static_cast<float>(pow(sky_color.z, 2.2));
         const float clear_color[4] = {sky_color.x, sky_color.y, sky_color.z, 1.f};
         context->ClearRenderTargetView(render_rtv, clear_color);
         context->ClearDepthStencilView(dsv, D3D11_CLEAR_DEPTH, 1.0, 1);

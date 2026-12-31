@@ -168,14 +168,14 @@ float2 RandomPointInCircle(uint seed, float radius)
     return float2(r * cos(theta), r * sin(theta));
 }
 
-float3 GammaEncode(float3 c)
-{
-    return pow(c, 1.0/2.2);
-}
-
 float3 GammaDecode(float3 c)
 {
     return pow(c, 2.2);
+}
+
+float3 GammaEncode(float3 c)
+{
+    return pow(c, 1.0/2.2);
 }
 
 float LinearToSrgb(float c)

@@ -17,7 +17,7 @@ void InitPrecalc(float num_steps) {
 template <auto& context, auto& swapchain, auto& progress, auto& CBUF_DATAU_PIZDII, auto& CBUFU_VIETII, auto& ECRANU_VIETII_UAV>
 void DrawPrecalc() {
 	static float init_step = 0.f;
-	progress = ++init_step / pc_num_steps;
+	progress = (++init_step * 2.f) / pc_num_steps;
 	UpdateConstantBuffer<context, CBUFU_VIETII>(CBUF_DATAU_PIZDII);
 
 	context->OMSetRenderTargets(0, nullptr, nullptr);

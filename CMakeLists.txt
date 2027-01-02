@@ -9,6 +9,7 @@ file(GLOB_RECURSE SMOL_SOURCES CONFIGURE_DEPENDS
 )
 
 set(SMOL_RELEASE_SOURCES ${CMAKE_SOURCE_DIR}/src/crt.cpp)
+set(SMOL_ICON ${CMAKE_SOURCE_DIR}/src/smol.rc)
 
 list(REMOVE_ITEM SMOL_SOURCES ${SMOL_RELEASE_SOURCES})
 
@@ -53,6 +54,7 @@ add_executable(smol WIN32
     ${SMOL_SOURCES}
     ${SMOL_FINAL_MAIN}
     $<$<NOT:$<CONFIG:Debug>>:${SMOL_RELEASE_SOURCES}>
+    ${SMOL_ICON}
 )
 add_dependencies(smol smol_shaders)
 

@@ -28,7 +28,7 @@ cbuffer ConstantBuffer : register(b0)
     float sun_intensity;
 
     float3 cloud_ambient;
-    float _p2;
+    float precalc_progress;
 
     float3 fog_color;
     float _p3;

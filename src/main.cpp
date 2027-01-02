@@ -13,6 +13,7 @@
 #include "tonemap.h"
 #include "fxaa.h"
 #include "frame_acc.h"
+#include "precalc.h"
 
 static ID3D11Device* device = nullptr;
 static ID3D11DeviceContext* context = nullptr;
@@ -73,7 +74,7 @@ struct ConstantBuffer
     float sun_intensity;
 
     float3 cloud_ambient;
-    float _p2;
+    float precalc_progress;
 
     float3 fog_color;
     float _p3;
@@ -85,6 +86,10 @@ struct ConstantBuffer
 };
 static ConstantBuffer constant_buffer_data;
 static_assert(sizeof(ConstantBuffer) % (sizeof(float4))  == 0, "To prevent alignment headaches later");
+
+#define SMOL_INIT(...)                                                                                                  \
+    __VA_ARGS__;                                                                                                        \
+    DrawPrecalc<context, swapchain, constant_buffer_data.precalc_progress, constant_buffer_data, constant_buffer, uav>();
 
 int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nShowCmd)
 {
@@ -110,15 +115,19 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdL
     CreateDepthBuffer<device, depth_buffer, dsv, depth_srv, 1920, 1080>();
 
     CreateBuffer<device, constant_buffer, BufferType::Constant>(sizeof(ConstantBuffer));
-    InitMesh<device>();
-    InitGrass<device>();
-    InitWater<device>();
-    InitClouds<device, context>();
-    InitFog<device>();
-    InitTonemap<device>();
-    InitFrameAccumulation<device>();
-    InitFXAA<device>();
-    InitText<device>();
+    static constexpr float NUM_INIT_STEPS = 9.f; // SMOL_TODO: INCREMENT THIS FOR EACH INIT U ADD!! (without InitPrecalc)
+    InitPrecalc<device>(NUM_INIT_STEPS);
+    constant_buffer_data.precalc_progress = 0.f; // draw precalc once when its 0 ;)
+    DrawPrecalc<context, swapchain, constant_buffer_data.precalc_progress, constant_buffer_data, constant_buffer, uav>();
+    SMOL_INIT(InitMesh<device>());
+    SMOL_INIT(InitGrass<device>());
+    SMOL_INIT(InitWater<device>());
+    SMOL_INIT(InitClouds<device, context>());
+    SMOL_INIT(InitFog<device>());
+    SMOL_INIT(InitTonemap<device>());
+    SMOL_INIT(InitFrameAccumulation<device>());
+    SMOL_INIT(InitFXAA<device>());
+    SMOL_INIT(InitText<device>());
 
     
     CreateVertexShader<device, ground_vs, g_ground_src>();
